@@ -332,7 +332,7 @@ def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None
     remote = bool(re.search(r"\bremote\b|remote-first|fully remote|home office", (loc or "") + " " + body[:1500], re.I))
     return {"t": B.clean(title)[:90], "co": B.clean(company)[:40], "u": url, "loc": B.clean(loc or "Remote")[:40], "src": src,
             "ts": int(ts or NOW.timestamp()), "rel": score_job(title, body[:4000]), "smin": elo, "smax": ehi,
-            "d": body[:420], "sk": sk, "rm": remote}
+            "d": body[:1400], "sk": sk, "rm": remote}
 
 
 def jobs():
