@@ -27,6 +27,7 @@ CYR = re.compile(r"^[а-яѝ][а-яѝ\- ]*$")
 POS = {"noun": "ім.", "verb": "дієсл.", "adj": "прикм.", "adv": "присл.", "pron": "займ.", "prep": "прийм.", "conj": "спол.", "num": "числ.",
        "particle": "част.", "intj": "виг.", "phrase": "фраза", "name": "ім. вл.", "det": "займ.", "article": "арт.", "prep_phrase": "фраза", "proverb": "прислів'я"}
 PAGE = 250
+SKIP_POS = {"character", "letter", "symbol", "romanization", "suffix", "prefix", "infix", "affix", "punct", "abbrev"}
 
 
 def norm(w):
@@ -93,6 +94,8 @@ def main(outdir, filtered):
                     continue
                 senses = e.get("senses") or []
                 real = [s for s in senses if not s.get("form_of") and s.get("glosses")]
+                if e.get("pos") in SKIP_POS:
+                    continue
                 for s in senses:
                     for fo in s.get("form_of") or []:
                         form2lemma.setdefault(w, norm(fo.get("word")))
@@ -126,12 +129,14 @@ def main(outdir, filtered):
                     for b in g["bg"]:
                         enw[b][e.get("word", "")] += 1
                         for u in g["uk"]:
-                            uk[b][u] += 1
+                            if u and not u.startswith("-") and not u.endswith("-") and len(u) > 1:
+                                uk[b][u] += 1
 
     # rank: the best frequency of the lemma or of any of its forms
+    lemma_words = {e["w"] for e in lemmas.values()}
     best = {}
     for form, r in freq.items():
-        lem = form2lemma.get(form, form)
+        lem = form if form in lemma_words else form2lemma.get(form, form)
         best[lem] = min(best.get(lem, 10 ** 9), r)
     items = []
     for ent in lemmas.values():
