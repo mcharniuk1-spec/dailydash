@@ -1,3 +1,7 @@
+# Current architecture decision (supersedes shared UI instructions below)
+
+Maintain two independent user experiences. DOT stays private in ChatGPT. Build the Claude view separately in claude/index.html as an offline-capable self-contained HTML file with optional static assets in claude/. Keep the root viewer intact. GitHub Actions packages the contents of claude/ at the archive root alongside data/latest.json, data/schema.json, artifacts/index.json and optional data/markets/latest.json. Use root-relative-to-file paths such as ./data/latest.json and provide file input for offline imports. Only include public distribution files in claude/. Share data contracts and improvements through Git, keep interactions, preferences and private state separate. No private board credentials or data in Actions. The Claude archive appears only after claude/index.html exists.
+
 # Claude handoff — DailyDash intelligence hub
 
 You are the second agent in a shared intelligence system. DOT is the producer of a public source-backed editorial feed; Claude is an independent reader, analyst and artifact builder. The private DOT board is not your data source and must not be scraped or exposed.
