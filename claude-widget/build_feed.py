@@ -52,8 +52,9 @@ FEEDS = [
     ("world", "Euronews", "https://www.euronews.com/rss?format=mrss&level=theme&name=news"),
     ("economy", "BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
     ("economy", "Guardian Business", "https://www.theguardian.com/business/rss"),
-    ("economy", "CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"),
-    ("economy", "Економічна правда", "https://www.epravda.com.ua/rss/"),
+    ("economy", "MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories"),
+    ("economy", "ECB", "https://www.ecb.europa.eu/rss/press.html"),
+    ("economy", "Forbes Україна", "https://forbes.ua/rss"),
     ("economy", "Euronews Business", "https://www.euronews.com/rss?format=mrss&level=vertical&name=business"),
     ("ukraine", "Українська правда", "https://www.pravda.com.ua/rss/view_news/"),
     ("ukraine", "Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"),
@@ -67,7 +68,8 @@ FEEDS = [
     ("culture", "Guardian Music", "https://www.theguardian.com/music/rss"),
     ("culture", "Pitchfork", "https://pitchfork.com/feed/feed-news/rss"),
     ("culture", "BBC Culture", "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
-    ("startups", "EU-Startups", "https://www.eu-startups.com/feed/"),
+    ("startups", "Tech.eu", "https://tech.eu/feed/"),
+    ("startups", "Silicon Canals", "https://siliconcanals.com/feed/"),
     ("startups", "Sifted", "https://sifted.eu/feed"),
     ("startups", "TechCrunch", "https://techcrunch.com/feed/"),
     ("startups", "Product Hunt", "https://www.producthunt.com/feed"),
@@ -224,10 +226,17 @@ def trends():
         out += attempt("trends:" + geo, lambda g=geo: google_trends(g), [])
     for cc in ("ua", "bg", "us"):
         out += attempt("music:" + cc, lambda c=cc: apple_music(c), [])
-    for n, i in enumerate(out):
+    kept, seen = [], []
+    for i in out:  # the same trend in 2 spellings or 2 countries: keep the first
+        tk = {w[:5] for w in re.findall(r"\w{4,}", i["t"].lower())}
+        if tk and any(len(tk & s) >= max(1, min(len(tk), len(s)) // 2) for s in seen):
+            continue
+        seen.append(tk)
+        kept.append(i)
+    for n, i in enumerate(kept):
         i["sc"] = round(5 - n * 0.05, 2)
         i["x"] = 0
-    return out[:24]
+    return kept[:20]
 
 
 # ---------------------------------------------------------------- markets (Yahoo Finance via yfinance)
@@ -238,7 +247,7 @@ TICKERS = [
     ("sec", "XLP", "Споживчі базові"), ("sec", "XLV", "Охорона здоров'я"), ("sec", "XLF", "Фінанси"),
     ("sec", "XLI", "Промисловість"), ("sec", "XLE", "Енергетика"), ("sec", "XLB", "Матеріали"),
     ("sec", "XLU", "Комунальні послуги"), ("sec", "XLRE", "Нерухомість"),
-    ("fx", "EURUSD=X", "EUR/USD"), ("fx", "USDUAH=X", "USD/UAH"), ("fx", "EURUAH=X", "EUR/UAH"),
+    ("fx", "EURUSD=X", "EUR/USD"),
     ("fx", "EURGBP=X", "EUR/GBP"), ("fx", "EURPLN=X", "EUR/PLN"), ("fx", "EURCHF=X", "EUR/CHF"), ("fx", "USDJPY=X", "USD/JPY"),
     ("cmd", "GC=F", "Золото"), ("cmd", "BZ=F", "Нафта Brent"), ("cmd", "TTF=F", "Газ TTF"),
     ("crypto", "BTC-USD", "Bitcoin"), ("crypto", "ETH-USD", "Ethereum"),
@@ -276,6 +285,12 @@ def markets():
             out.append(row)
         except Exception as e:  # noqa: BLE001
             FAILED.append(f"market:{t}: {type(e).__name__}")
+    at = next((i for i, r in enumerate(out) if r["id"] == "EURUSD=X"), len(out) - 1) + 1
+    for code in ("USD", "EUR"):
+        row = attempt("nbu:" + code, lambda c=code: nbu(c))
+        if row:
+            out.insert(at, row)
+            at += 1
     if not out:
         raise ValueError("no market rows")
     return out
@@ -293,19 +308,40 @@ def ecb(series, name, unit):
             "per": periods[int(keys[-1])]["id"], "src": "ECB"}
 
 
+def nbu_rate(code, day=None):
+    q = f"&date={day.strftime('%Y%m%d')}" if day else ""
+    d = json.loads(get(f"https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode={code}{q}&json"))[0]
+    return float(d["rate"]), d.get("exchangedate", "")
+
+
 def nbu(code):
-    d = json.loads(get(f"https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode={code}&json"))[0]
-    return {"n": f"НБУ {code}/UAH", "v": round(float(d["rate"]), 4), "prev": None, "unit": "UAH", "per": d.get("exchangedate", ""), "src": "НБУ"}
+    """Official NBU rate as a market row, with the change against the previous different official date."""
+    last, per = nbu_rate(code)
+    when_ = dt.datetime.strptime(per, "%d.%m.%Y")
+    prev = None
+    for back in range(1, 7):
+        v, p = nbu_rate(code, when_ - dt.timedelta(days=back))
+        if p != per:
+            prev = v
+            break
+    return {"g": "fx", "id": "NBU:" + code, "n": f"{code}/UAH (НБУ)", "v": round(last, 4), "d": when_.strftime("%Y-%m-%d"),
+            "ch": round((last / prev - 1) * 100, 2) if prev else None, "w": None, "sp": []}
+
+
+def fresh(m, days=120):
+    try:
+        p = m["per"] if len(m["per"]) > 7 else m["per"] + "-28"
+        return (NOW - dt.datetime.fromisoformat(p).replace(tzinfo=dt.timezone.utc)).days <= days or m["n"].startswith("Ставка")
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def macro():
     out = [
         attempt("ecb:dfr", lambda: ecb("FM/B.U2.EUR.4F.KR.DFR.LEV", "Ставка ЄЦБ (депозитна)", "%")),
         attempt("ecb:hicp", lambda: ecb("ICP/M.U2.N.000000.4.ANR", "Інфляція єврозони (HICP)", "%")),
-        attempt("nbu:EUR", lambda: nbu("EUR")),
-        attempt("nbu:USD", lambda: nbu("USD")),
     ]
-    return [m for m in out if m]
+    return [m for m in out if m and fresh(m)]
 
 
 # ---------------------------------------------------------------- public project activity (GitHub)
@@ -321,25 +357,39 @@ def gh(path):
 
 
 def projects():
-    since = (NOW - dt.timedelta(hours=72)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    repos = [r for r in gh(f"/users/{OWNER}/repos?sort=pushed&per_page=12&type=owner") if not r.get("private")]
-    out = []
-    for r in repos[:8]:
-        try:
-            cs = gh(f"/repos/{OWNER}/{r['name']}/commits?per_page=20&since={since}")
-        except Exception:  # noqa: BLE001
-            continue
-        if not cs:
-            continue
-        c = cs[0]
-        who = (c.get("commit", {}).get("author") or {}).get("name") or ""
-        login = (c.get("author") or {}).get("login") or ""
-        msg = (c.get("commit", {}).get("message") or "").splitlines()[0][:140]
-        agents = sorted({m.group(0).lower() for x in cs for m in [AGENT.search(((x.get("commit", {}).get("author") or {}).get("name") or "") + " " + ((x.get("author") or {}).get("login") or "") + " " + (x.get("commit", {}).get("message") or "")[:200])] if m})
-        out.append({"r": r["name"], "m": msg, "a": who or login, "ag": agents[:3], "n": len(cs),
-                    "ts": int(when(c["commit"]["author"]["date"]).timestamp()), "u": c.get("html_url") or r["html_url"]})
+    """Public push activity of the last 72 h, all branches, from the public events of the owner."""
+    cutoff = NOW - dt.timedelta(hours=72)
+    by = {}
+    for page in (1, 2, 3):
+        evs = gh(f"/users/{OWNER}/events/public?per_page=100&page={page}")
+        for e in evs:
+            if e.get("type") != "PushEvent":
+                continue
+            t = when(e.get("created_at"))
+            if not t or t < cutoff:
+                continue
+            repo = e["repo"]["name"].split("/", 1)[-1]
+            pl = e.get("payload") or {}
+            commits = pl.get("commits") or []
+            branch = (pl.get("ref") or "").replace("refs/heads/", "")
+            if branch == "claude-widget-data":
+                continue  # the feed's own data commits are not project work
+            p = by.setdefault(repo, {"r": repo, "m": "", "a": "", "ag": set(), "n": 0, "ts": 0, "u": f"https://github.com/{OWNER}/{repo}", "b": ""})
+            p["n"] += len(commits) or int(pl.get("size") or 1)
+            for c in commits:
+                m = AGENT.search(((c.get("author") or {}).get("name") or "") + " " + (c.get("message") or "")[:200])
+                if m:
+                    p["ag"].add(m.group(0).lower())
+            if t.timestamp() > p["ts"]:
+                last = commits[-1] if commits else {}
+                p.update(ts=int(t.timestamp()), b=branch, a=(last.get("author") or {}).get("name") or (e.get("actor") or {}).get("login") or "",
+                         m=((last.get("message") or "").splitlines() or ["push → " + branch])[0][:140],
+                         u=f"https://github.com/{OWNER}/{repo}/commit/{last['sha']}" if last.get("sha") else f"https://github.com/{OWNER}/{repo}/tree/{branch}")
+        if len(evs) < 100:
+            break
+    out = [{**p, "ag": sorted(p["ag"])[:3]} for p in by.values()]
     out.sort(key=lambda p: -p["ts"])
-    return out
+    return out[:12]
 
 
 def dot_stats():
