@@ -206,7 +206,7 @@ def github_new(days, min_stars, n):
     out = []
     for r in d.get("items", []):
         desc = (r.get("description") or "").strip()
-        if not desc or len(desc) < 12:
+        if not desc or len(desc) < 12 or re.search(r"uncensored|jailbreak|crack|keygen|cheat|bypass|piracy|nsfw|hack(ed)? (account|password)", desc + " " + r["full_name"], re.I):
             continue
         created = B.when(r.get("created_at")) or NOW
         age = max(1.0, (NOW - created).total_seconds() / 86400)
@@ -230,7 +230,7 @@ def tech():
         seen.add(r["u"])
         uniq.append(r)
     feeds = [("product", "Product Hunt", "https://www.producthunt.com/feed"), ("product", "Show HN", "https://hnrss.org/show?points=80"),
-             ("product", "Hacker News", "https://hnrss.org/frontpage?points=200"), ("funding", "TechCrunch Fundraising", "https://techcrunch.com/category/fundraising/feed/"),
+("funding", "TechCrunch Fundraising", "https://techcrunch.com/category/fundraising/feed/"),
              ("funding", "Crunchbase News", "https://news.crunchbase.com/feed/"), ("funding", "Sifted", "https://sifted.eu/feed")]
     items = []
     for cat, src, url in feeds:
@@ -279,12 +279,20 @@ def parse_salary(text):
     return min(nums), max(nums), cur, period
 
 
+PENALTY = [(r"\bintern(ship)?\b|werkstudent|working student|praktikum|stage\b|apprenti", 45),
+           (r"german[- ]speaking|deutsch|fluent (in )?german|french[- ]speaking|fluent (in )?french|dutch[- ]speaking|(m/w/d)", 30),
+           (r"\b(staff|principal|head of|director|vp)\b", 10), (r"full[- ]?stack|backend|frontend|devops|sap\b", 15)]
+
+
 def score_job(title, text):
     blob = (title + " " + text).lower()
     s = sum(w for k, w in SKILLS.items() if k in blob)
     if ROLE.search(title):
         s += 25
-    return max(5, min(98, round(s * 1.1)))
+    for rx, minus in PENALTY:
+        if re.search(rx, title, re.I) or (minus >= 30 and re.search(rx, text[:1500], re.I)):
+            s -= minus
+    return max(5, min(95, round(s * 1.05)))
 
 
 def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None, cur=None, period=None):
