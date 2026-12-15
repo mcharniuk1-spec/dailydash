@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DailyDash public edition",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "editionDate",
+    "timezone",
+    "publishedAt",
+    "status",
+    "dayContext",
+    "editorial",
+    "highlights",
+    "coverage",
+    "news"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "editionDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "timezone": {
+      "const": "Europe/Sofia"
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "source": {
+      "type": "string"
+    },
+    "dayContext": {
+      "type": "object",
+      "required": [
+        "date",
+        "theme"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "theme": {
+          "enum": [
+            "winter",
+            "sunny",
+            "rain",
+            "football",
+            "culture",
+            "science",
+            "holiday",
+            "news",
+            "neutral"
+          ]
+        },
+        "headline": {
+          "type": "string"
+        },
+        "mood": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "weather": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "url"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        }
+      }
+    },
+    "editorial": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "highlights": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "current",
+        "context",
+        "categories",
+        "limitations"
+      ],
+      "properties": {
+        "current": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "context": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "categories": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "current",
+              "all"
+            ],
+            "properties": {
+              "current": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "all": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "news": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "title",
+          "summary",
+          "source",
+          "publishedDate",
+          "eventDate",
+          "checkedAt",
+          "type",
+          "confidence",
+          "isCurrent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "name",
+              "url"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            }
+          },
+          "publishedDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "eventDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "reliability": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isCurrent": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

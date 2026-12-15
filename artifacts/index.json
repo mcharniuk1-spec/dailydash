@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "artifacts": [
+    {
+      "id": "dot-public-intelligence",
+      "title": "DOT public daily intelligence",
+      "type": "json-feed",
+      "url": "https://raw.githubusercontent.com/mcharniuk1-spec/dailydash/main/data/latest.json",
+      "createdAt": "2026-12-15",
+      "updatedAt": "2026-12-15",
+      "source": "DOT",
+      "status": "active",
+      "schemaVersion": "1.0",
+      "description": "Public-source editorial feed. Private board data is excluded."
+    }
+  ]
+}
