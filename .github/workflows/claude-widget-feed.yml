@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: claude-widget-feed
+  group: claude-widget-data
   cancel-in-progress: false
 
 jobs:
@@ -61,4 +61,4 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git -c user.name="claude-widget-feed" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "widget feed $(date -u +%FT%TZ)"
-          git push -q origin HEAD:claude-widget-data
+          for i in 1 2 3; do git push -q origin HEAD:claude-widget-data && break; git pull -q --rebase origin claude-widget-data; done

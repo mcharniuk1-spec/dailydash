@@ -37,8 +37,8 @@ M = [
     ("idx", "^GDAXI", "DAX", "DE"), ("idx", "^FCHI", "CAC 40", "FR"), ("idx", "FTSEMIB.MI", "FTSE MIB", "IT"), ("idx", "^IBEX", "IBEX 35", "ES"),
     ("idx", "^AEX", "AEX", "NL"), ("idx", "^BFX", "BEL 20", "BE"), ("idx", "^ATX", "ATX", "AT"), ("idx", "PSI20.LS", "PSI", "PT"),
     ("idx", "^ISEQ", "ISEQ", "IE"), ("idx", "^OMXH25", "OMX Helsinki 25", "FI"), ("idx", "^OMX", "OMX Stockholm 30", "SE"),
-    ("idx", "^OMXC25", "OMX Copenhagen 25", "DK"), ("idx", "WIG20.WA", "WIG20", "PL"), ("idx", "^PX", "PX Praha", "CZ"),
-    ("idx", "^BUX.BD", "BUX", "HU"), ("idx", "GD.AT", "Athens General", "GR"), ("idx", "^BETI", "BET", "RO"), ("idx", "^LUXX", "LuxX", "LU"),
+    ("idx", "^OMXC25", "OMX Copenhagen 25", "DK"), ("idx", "EPOL", "Польща (EPOL ETF)", "PL"),
+    ("idx", "GD.AT", "Athens General", "GR"),
     # Top economies outside the EU
     ("idx", "000001.SS", "Shanghai Composite", "CN"), ("idx", "^N225", "Nikkei 225", "JP"), ("idx", "^BSESN", "Sensex", "IN"),
     ("idx", "^FTSE", "FTSE 100", "GB"), ("idx", "^GSPTSE", "S&P/TSX", "CA"), ("idx", "^BVSP", "Bovespa", "BR"), ("idx", "^KS11", "KOSPI", "KR"),
@@ -62,7 +62,7 @@ M = [
     ("fx", "EURSEK=X", "EUR/SEK", "SE"), ("fx", "USDJPY=X", "USD/JPY", "JP"), ("fx", "USDCNY=X", "USD/CNY", "CN"), ("fx", "USDTRY=X", "USD/TRY", "TR"),
     # Crypto
     ("crypto", "BTC-USD", "Bitcoin", "WORLD"), ("crypto", "ETH-USD", "Ethereum", "WORLD"), ("crypto", "SOL-USD", "Solana", "WORLD"), ("crypto", "XRP-USD", "XRP", "WORLD"),
-    ("crypto", "BNB-USD", "BNB", "WORLD"), ("crypto", "DOGE-USD", "Dogecoin", "WORLD"), ("crypto", "ADA-USD", "Cardano", "WORLD"), ("crypto", "TON11419-USD", "Toncoin", "WORLD"),
+    ("crypto", "BNB-USD", "BNB", "WORLD"), ("crypto", "DOGE-USD", "Dogecoin", "WORLD"), ("crypto", "ADA-USD", "Cardano", "WORLD"),
     # Companies
     ("co", "NVDA", "Nvidia", "US"), ("co", "AAPL", "Apple", "US"), ("co", "MSFT", "Microsoft", "US"), ("co", "GOOGL", "Alphabet", "US"), ("co", "AMZN", "Amazon", "US"),
     ("co", "META", "Meta", "US"), ("co", "TSLA", "Tesla", "US"), ("co", "AVGO", "Broadcom", "US"), ("co", "TSM", "TSMC", "WORLD"), ("co", "JPM", "JPMorgan", "US"),
@@ -158,7 +158,6 @@ def macro():
 
 
 MARKET_FEEDS = [
-    ("mnews", "Yahoo Finance", "https://finance.yahoo.com/news/rssindex"),
     ("mnews", "MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories"),
     ("mnews", "Bloomberg", "https://feeds.bloomberg.com/markets/news.rss"),
     ("mnews", "BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
@@ -378,7 +377,7 @@ def main():
     write("markets", {"mk": mk, "macro": macro(), "news": market_news(), "failed": [f for f in FAILED if f.startswith(("market", "eurostat", "ecb", "nbu", "rss"))][:60]})
     t = tech()
     write("tech", {**t, "failed": [f for f in FAILED if f.startswith(("github", "rss"))][:30]})
-    write("work", {"jobs": jobs(), "boards": [{"n": n, "u": u, "d": d} for n, u, d in BOARDS], "proj": B.attempt("github", B.projects, []),
+    write("work", {"jobs": jobs(), "growing": t["funding"][:14], "boards": [{"n": n, "u": u, "d": d} for n, u, d in BOARDS], "proj": B.attempt("github", B.projects, []),
                    "failed": [f for f in FAILED if f.startswith(("jobs", "github"))][:30]})
     print(f"markets={len(mk)} repos={len(t['repos'])} products={len(t['products'])} funding={len(t['funding'])}")
     print("failed:", *FAILED, sep="\n  ")
