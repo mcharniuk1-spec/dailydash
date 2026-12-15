@@ -54,7 +54,6 @@ FEEDS = [
     ("economy", "Guardian Business", "https://www.theguardian.com/business/rss"),
     ("economy", "MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories"),
     ("economy", "ECB", "https://www.ecb.europa.eu/rss/press.html"),
-    ("economy", "Forbes Україна", "https://forbes.ua/rss"),
     ("economy", "Euronews Business", "https://www.euronews.com/rss?format=mrss&level=vertical&name=business"),
     ("ukraine", "Українська правда", "https://www.pravda.com.ua/rss/view_news/"),
     ("ukraine", "Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"),
@@ -68,7 +67,6 @@ FEEDS = [
     ("culture", "Guardian Music", "https://www.theguardian.com/music/rss"),
     ("culture", "Pitchfork", "https://pitchfork.com/feed/feed-news/rss"),
     ("culture", "BBC Culture", "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"),
-    ("startups", "Tech.eu", "https://tech.eu/feed/"),
     ("startups", "Silicon Canals", "https://siliconcanals.com/feed/"),
     ("startups", "Sifted", "https://sifted.eu/feed"),
     ("startups", "TechCrunch", "https://techcrunch.com/feed/"),
@@ -357,11 +355,15 @@ def gh(path):
 
 
 def projects():
-    """Public push activity of the last 72 h, all branches, from the public events of the owner."""
+    """Push activity of the last 72 h in the owner's public repos, all branches and all actors (agents and bots too)."""
     cutoff = NOW - dt.timedelta(hours=72)
     by = {}
-    for page in (1, 2, 3):
-        evs = gh(f"/users/{OWNER}/events/public?per_page=100&page={page}")
+    repos = [r for r in gh(f"/users/{OWNER}/repos?sort=pushed&per_page=15&type=owner") if not r.get("private") and (when(r.get("pushed_at")) or cutoff) >= cutoff]
+    for r in repos[:10]:
+        try:
+            evs = gh(f"/repos/{OWNER}/{r['name']}/events?per_page=100")
+        except Exception:  # noqa: BLE001
+            continue
         for e in evs:
             if e.get("type") != "PushEvent":
                 continue
@@ -385,8 +387,6 @@ def projects():
                 p.update(ts=int(t.timestamp()), b=branch, a=(last.get("author") or {}).get("name") or (e.get("actor") or {}).get("login") or "",
                          m=((last.get("message") or "").splitlines() or ["push → " + branch])[0][:140],
                          u=f"https://github.com/{OWNER}/{repo}/commit/{last['sha']}" if last.get("sha") else f"https://github.com/{OWNER}/{repo}/tree/{branch}")
-        if len(evs) < 100:
-            break
     out = [{**p, "ag": sorted(p["ag"])[:3]} for p in by.values()]
     out.sort(key=lambda p: -p["ts"])
     return out[:12]
