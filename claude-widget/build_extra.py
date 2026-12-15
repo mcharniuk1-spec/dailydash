@@ -221,8 +221,8 @@ def github_new(days, min_stars, n):
 
 def tech():
     repos = []
-    for days, ms in ((7, 150), (30, 800)):
-        repos += B.attempt(f"github:new{days}", lambda d=days, m=ms: github_new(d, m, 40), [])
+    for days, ms in ((7, 150), (30, 800), (90, 2500)):
+        repos += B.attempt(f"github:new{days}", lambda d=days, m=ms: github_new(d, m, 60), [])
     seen, uniq = set(), []
     for r in sorted(repos, key=lambda r: -r["pd"]):
         if r["u"] in seen:
@@ -236,7 +236,7 @@ def tech():
     for cat, src, url in feeds:
         items += B.attempt("rss:" + src, lambda u=url, c=cat, s=src: B.parse_feed(B.get(u), c, s, cap=15), [])
     items = B.score_news(items)
-    return {"repos": uniq[:30], "products": [i for i in items if i["k"] == "product"][:20], "funding": [i for i in items if i["k"] == "funding"][:16]}
+    return {"repos": uniq[:60], "products": [i for i in items if i["k"] == "product"][:20], "funding": [i for i in items if i["k"] == "funding"][:16]}
 
 
 # ---------------------------------------------------------------- work
