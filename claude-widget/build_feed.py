@@ -139,7 +139,7 @@ def parse_feed(raw, cat, src, cap=15):
             link = el.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about")
         if not title or not link or not link.startswith("https://"):
             continue
-        if len(title) > 90:  # the widget shows every headline whole; longer ones do not fit a small widget
+        if len(title) > 72:  # the widget shows every headline whole in 2 lines; longer ones do not fit a small widget
             continue
         if date and (NOW - date).total_seconds() > 48 * 3600:
             continue
@@ -243,10 +243,10 @@ def trends():
 TICKERS = [
     ("idx", "^GSPC", "S&P 500"), ("idx", "^IXIC", "Nasdaq"), ("idx", "^STOXX50E", "Euro Stoxx 50"),
     ("idx", "^GDAXI", "DAX"), ("idx", "^FTSE", "FTSE 100"), ("idx", "^N225", "Nikkei 225"),
-    ("sec", "XLK", "Технології"), ("sec", "XLC", "Комунікації"), ("sec", "XLY", "Споживчі циклічні"),
-    ("sec", "XLP", "Споживчі базові"), ("sec", "XLV", "Охорона здоров'я"), ("sec", "XLF", "Фінанси"),
+    ("sec", "XLK", "Технології"), ("sec", "XLC", "Комунікації"), ("sec", "XLY", "Спож. циклічні"),
+    ("sec", "XLP", "Спож. базові"), ("sec", "XLV", "Медицина"), ("sec", "XLF", "Фінанси"),
     ("sec", "XLI", "Промисловість"), ("sec", "XLE", "Енергетика"), ("sec", "XLB", "Матеріали"),
-    ("sec", "XLU", "Комунальні послуги"), ("sec", "XLRE", "Нерухомість"),
+    ("sec", "XLU", "Комунальні"), ("sec", "XLRE", "Нерухомість"),
     ("fx", "EURUSD=X", "EUR/USD"),
     ("fx", "EURGBP=X", "EUR/GBP"), ("fx", "EURPLN=X", "EUR/PLN"), ("fx", "EURCHF=X", "EUR/CHF"), ("fx", "USDJPY=X", "USD/JPY"),
     ("cmd", "GC=F", "Золото"), ("cmd", "BZ=F", "Нафта Brent"), ("cmd", "TTF=F", "Газ TTF"),
@@ -385,9 +385,12 @@ def projects():
                 if m:
                     p["ag"].add(m.group(0).lower())
             if t.timestamp() > p["ts"]:
+                # the newest commit title that is short enough to show whole (the widget never cuts text)
+                titles = [((c.get("message") or "").splitlines() or [""])[0].strip() for c in reversed(commits)]
+                short = next((x for x in titles if 0 < len(x) <= 80), "")
                 last = commits[-1] if commits else {}
                 p.update(ts=int(t.timestamp()), b=branch, a=(last.get("author") or {}).get("name") or (e.get("actor") or {}).get("login") or "",
-                         m=((last.get("message") or "").splitlines() or ["push → " + branch])[0][:140],
+                         m=short or f"push у {branch}"[:80],
                          u=f"https://github.com/{OWNER}/{repo}/commit/{last['sha']}" if last.get("sha") else f"https://github.com/{OWNER}/{repo}/tree/{branch}")
     out = [{**p, "ag": sorted(p["ag"])[:3]} for p in by.values()]
     out.sort(key=lambda p: -p["ts"])
