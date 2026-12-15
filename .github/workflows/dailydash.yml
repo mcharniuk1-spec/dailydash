@@ -1,0 +1,50 @@
+name: DailyDash artifacts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['data/**', 'index.html', 'claude/**', 'artifacts/index.json', '.github/workflows/dailydash.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package public editions
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          P = pathlib.Path
+          raw = P('data/latest.json').read_text()
+          feed = json.loads(raw)
+          assert feed['schemaVersion']=='1.0' and feed['news']
+          assert sum(n['isCurrent'] for n in feed['news']) == feed['coverage']['current']
+          for name,src in [('dot','index.html'),('claude','claude/index.html')]:
+              if not P(src).is_file():
+                  print('Missing '+src+'; skipping this edition')
+                  continue
+              dest=P('build')/name
+              dest.mkdir(parents=True)
+              for f in ['data/latest.json','data/schema.json','artifacts/index.json','data/markets/latest.json']:
+                  if P(f).is_file():
+                      (dest/f).parent.mkdir(exist_ok=True,parents=True)
+                      shutil.copyfile(f,dest/f)
+              if name=='claude':
+                  shutil.copytree('claude',dest,dirs_exist_ok=True,ignore=shutil.ignore_patterns('data','artifacts','.env*','.git*'))
+              else:
+                  html=P(src).read_text().replace("fetch('data/latest.json',{cache:'no-store'})","Promise.resolve(new Response("+json.dumps(raw).replace('<',r'\u003c')+"))")
+                  (dest/'index.html').write_text(html)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DOT-DailyDash
+          path: build/dot/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: hashFiles('build/claude/index.html') != ''
+        with:
+          name: Claude-DailyDash
+          path: build/claude/
