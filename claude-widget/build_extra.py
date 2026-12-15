@@ -60,6 +60,11 @@ M = [
     ("fx", "EURUSD=X", "EUR/USD", "EU"), ("fx", "DX-Y.NYB", "Індекс долара", "US"), ("fx", "EURGBP=X", "EUR/GBP", "EU"), ("fx", "EURCHF=X", "EUR/CHF", "EU"),
     ("fx", "EURPLN=X", "EUR/PLN", "PL"), ("fx", "EURCZK=X", "EUR/CZK", "CZ"), ("fx", "EURHUF=X", "EUR/HUF", "HU"), ("fx", "EURRON=X", "EUR/RON", "RO"),
     ("fx", "EURSEK=X", "EUR/SEK", "SE"), ("fx", "USDJPY=X", "USD/JPY", "JP"), ("fx", "USDCNY=X", "USD/CNY", "CN"), ("fx", "USDTRY=X", "USD/TRY", "TR"),
+    ("fx", "GBPUSD=X", "GBP/USD", "GB"), ("fx", "USDCHF=X", "USD/CHF", "CH"), ("fx", "EURJPY=X", "EUR/JPY", "JP"), ("fx", "EURNOK=X", "EUR/NOK", "NO"),
+    ("fx", "EURDKK=X", "EUR/DKK", "DK"), ("fx", "EURCNY=X", "EUR/CNY", "CN"), ("fx", "EURTRY=X", "EUR/TRY", "TR"), ("fx", "USDCAD=X", "USD/CAD", "CA"),
+    ("fx", "AUDUSD=X", "AUD/USD", "AU"), ("fx", "NZDUSD=X", "NZD/USD", "NZ"), ("fx", "USDINR=X", "USD/INR", "IN"), ("fx", "USDBRL=X", "USD/BRL", "BR"),
+    ("fx", "USDMXN=X", "USD/MXN", "MX"), ("fx", "USDZAR=X", "USD/ZAR", "ZA"), ("fx", "USDKRW=X", "USD/KRW", "KR"), ("fx", "USDSGD=X", "USD/SGD", "SG"),
+    ("fx", "USDHKD=X", "USD/HKD", "HK"), ("fx", "EURRSD=X", "EUR/RSD", "RS"), ("fx", "USDILS=X", "USD/ILS", "IL"), ("fx", "USDKZT=X", "USD/KZT", "KZ"),
     # Crypto
     ("crypto", "BTC-USD", "Bitcoin", "WORLD"), ("crypto", "ETH-USD", "Ethereum", "WORLD"), ("crypto", "SOL-USD", "Solana", "WORLD"), ("crypto", "XRP-USD", "XRP", "WORLD"),
     ("crypto", "BNB-USD", "BNB", "WORLD"), ("crypto", "DOGE-USD", "Dogecoin", "WORLD"), ("crypto", "ADA-USD", "Cardano", "WORLD"),
@@ -68,9 +73,23 @@ M = [
     ("co", "META", "Meta", "US"), ("co", "TSLA", "Tesla", "US"), ("co", "AVGO", "Broadcom", "US"), ("co", "TSM", "TSMC", "WORLD"), ("co", "JPM", "JPMorgan", "US"),
     ("co", "PLTR", "Palantir", "US"), ("co", "ASML", "ASML", "NL"), ("co", "SAP.DE", "SAP", "DE"), ("co", "NOVO-B.CO", "Novo Nordisk", "DK"), ("co", "MC.PA", "LVMH", "FR"),
     ("co", "SIE.DE", "Siemens", "DE"), ("co", "RHM.DE", "Rheinmetall", "DE"), ("co", "SPOT", "Spotify", "SE"),
+    ("co", "LLY", "Eli Lilly", "US"), ("co", "BRK-B", "Berkshire", "US"), ("co", "V", "Visa", "US"), ("co", "WMT", "Walmart", "US"), ("co", "XOM", "ExxonMobil", "US"),
+    ("co", "NFLX", "Netflix", "US"), ("co", "ORCL", "Oracle", "US"), ("co", "AMD", "AMD", "US"), ("co", "CRM", "Salesforce", "US"),
+    ("co", "AZN.L", "AstraZeneca", "GB"), ("co", "SHEL.L", "Shell", "GB"), ("co", "HSBA.L", "HSBC", "GB"), ("co", "NESN.SW", "Nestlé", "CH"), ("co", "ROG.SW", "Roche", "CH"),
+    ("co", "TTE.PA", "TotalEnergies", "FR"), ("co", "AIR.PA", "Airbus", "FR"), ("co", "OR.PA", "L'Oréal", "FR"), ("co", "SU.PA", "Schneider Electric", "FR"),
+    ("co", "ALV.DE", "Allianz", "DE"), ("co", "ITX.MC", "Inditex", "ES"), ("co", "UCG.MI", "UniCredit", "IT"), ("co", "RACE.MI", "Ferrari", "IT"),
+    ("co", "ADYEN.AS", "Adyen", "NL"), ("co", "7203.T", "Toyota", "JP"), ("co", "005930.KS", "Samsung", "KR"), ("co", "0700.HK", "Tencent", "CN"), ("co", "BABA", "Alibaba", "CN"),
     # Commodities
     ("cmd", "GC=F", "Золото", "WORLD"), ("cmd", "SI=F", "Срібло", "WORLD"), ("cmd", "BZ=F", "Нафта Brent", "WORLD"), ("cmd", "NG=F", "Газ Henry Hub", "US"),
     ("cmd", "TTF=F", "Газ TTF", "EU"), ("cmd", "HG=F", "Мідь", "WORLD"), ("cmd", "ZW=F", "Пшениця", "WORLD"), ("cmd", "ZC=F", "Кукурудза", "WORLD"), ("cmd", "ZS=F", "Соя", "WORLD"),
+    ("cmd", "CL=F", "Нафта WTI", "US"), ("cmd", "PL=F", "Платина", "WORLD"), ("cmd", "PA=F", "Паладій", "WORLD"), ("cmd", "ALI=F", "Алюміній", "WORLD"),
+    ("cmd", "KC=F", "Кава", "WORLD"), ("cmd", "CC=F", "Какао", "WORLD"), ("cmd", "SB=F", "Цукор", "WORLD"), ("cmd", "CT=F", "Бавовна", "WORLD"),
+    ("cmd", "LE=F", "Велика рогата худоба", "US"), ("cmd", "RB=F", "Бензин RBOB", "US"),
+    # Regions (broad ETFs)
+    ("reg", "URTH", "Світ (MSCI World)", "WORLD"), ("reg", "VT", "Увесь світ", "WORLD"), ("reg", "EEM", "Ринки, що розвиваються", "WORLD"),
+    ("reg", "VGK", "Європа", "EU"), ("reg", "SPY", "США", "US"), ("reg", "AAXJ", "Азія без Японії", "ASIA"), ("reg", "EWJ", "Японія", "JP"),
+    ("reg", "ILF", "Латинська Америка", "LATAM"), ("reg", "AFK", "Африка", "AFRICA"), ("reg", "GULF", "Близький Схід", "ME"), ("reg", "FM", "Фронтир-ринки", "WORLD"),
+    ("reg", "EWU", "Велика Британія", "GB"), ("reg", "EWG", "Німеччина", "DE"), ("reg", "EWQ", "Франція", "FR"), ("reg", "EWI", "Італія", "IT"), ("reg", "EWP", "Іспанія", "ES"),
     # Rates and risk
     ("rate", "^TNX", "UST 10Y, %", "US"), ("rate", "^IRX", "UST 3M, %", "US"), ("rate", "^VIX", "VIX", "US"),
 ]
@@ -300,11 +319,20 @@ def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None
         return None
     if loc and not EU.search(loc):
         return None
+    body = B.clean(text or "")
     if not (lo or hi):
         lo, hi, cur, period = parse_salary(sal_text or "")
+    if not (lo or hi):  # a salary line inside the posting itself
+        m = re.search(r"(salary|compensation|gehalt|pay range|base pay)[^.\n]{0,90}", body, re.I)
+        if m:
+            lo, hi, cur, period = parse_salary(m.group(0))
     elo, ehi = eur_month(lo, hi, cur, period)
+    blob = (title + " " + body).lower()
+    sk = [k for k, _ in sorted(SKILLS.items(), key=lambda kv: -kv[1]) if k in blob][:7]
+    remote = bool(re.search(r"\bremote\b|remote-first|fully remote|home office", (loc or "") + " " + body[:1500], re.I))
     return {"t": B.clean(title)[:90], "co": B.clean(company)[:40], "u": url, "loc": B.clean(loc or "Remote")[:40], "src": src,
-            "ts": int(ts or NOW.timestamp()), "rel": score_job(title, B.clean(text or "")[:4000]), "smin": elo, "smax": ehi}
+            "ts": int(ts or NOW.timestamp()), "rel": score_job(title, body[:4000]), "smin": elo, "smax": ehi,
+            "d": body[:420], "sk": sk, "rm": remote}
 
 
 def jobs():
