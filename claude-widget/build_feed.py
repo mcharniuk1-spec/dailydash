@@ -139,6 +139,8 @@ def parse_feed(raw, cat, src, cap=15):
             link = el.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}about")
         if not title or not link or not link.startswith("https://"):
             continue
+        if len(title) > 90:  # the widget shows every headline whole; longer ones do not fit a small widget
+            continue
         if date and (NOW - date).total_seconds() > 48 * 3600:
             continue
         out.append({"t": title[:220], "u": canon(link), "s": src, "k": cat, "ts": int((date or NOW).timestamp())})
