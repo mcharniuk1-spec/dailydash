@@ -10,7 +10,7 @@ ACTIVITY_JSON comes from collect_activity.py. It can name private repositories, 
 report goes only into the private artifact, never into a public repository.
 Nothing here is sample data: a missing source becomes an empty section with its reason.
 """
-import glob, json, os, re, sys
+import glob, html, json, os, re, sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -104,8 +104,14 @@ def activity():
 GOOD = re.compile(r"you will|you'll|responsib|own |build|analy|automat|integrat|pipeline|product|stakeholder|dashboard|data", re.I)
 
 
+def plain(d):
+    for _ in range(2):
+        d = html.unescape(re.sub(r"<[^>]+>", " ", d or ""))
+    return re.sub(r"\s+", " ", d).strip()
+
+
 def summary(d):
-    d = re.sub(r"\s+", " ", d or "").strip()
+    d = plain(d)
     sents = re.split(r"(?<=[.!?])\s+", d)
     pick = [s for s in sents if GOOD.search(s) and 30 < len(s) < 260][:2] or sents[:2]
     out = " ".join(pick)
@@ -117,7 +123,10 @@ def work():
     sums = load(SUMS, "summaries") if SUMS else None
     sums = sums or {}
     jobs = []
+    skip = re.compile(r"\bintern(ship)?\b|working student|werkstudent|stagiaire|\bstage\b", re.I)
     for j in w.get("jobs", []):
+        if skip.search(j.get("t", "")) or j.get("rel", 0) < 20:
+            continue
         jj = dict(j)
         jj["sum"] = sums.get(j["u"]) or summary(j.get("d", ""))
         jj["own"] = bool(sums.get(j["u"]))
