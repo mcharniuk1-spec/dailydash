@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Крижаний штаб</title>
-<meta name="claude:search" content="Мобільний повноекранний дашборд-віджет у зимовому коміксовому стилі: щоденний звіт на реальних даних: агенти й коміти в усіх репозиторіях, Qollabe, десятки новин, ринки за регіонами, секторами, валютами й сировиною, вакансії з підсумками та болгарська мова. Свайп між панелями, як між віджетами на домашньому екрані. Схоже на нічне коміксове місто під інеєм.">
+<meta name="claude:search" content="Мобільний повноекранний дашборд-віджет у зимовому коміксовому стилі: щоденний звіт на реальних даних: агенти й коміти в усіх репозиторіях, Qollabe, десятки новин та ідеї для постів, ринки за регіонами, секторами, валютами й сировиною, вакансії з оглядом за CV та болгарська мова. Свайп між панелями, як між віджетами на домашньому екрані. Схоже на нічне коміксове місто під інеєм.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Rubik+Mono+One&display=swap">
 <style>
@@ -150,6 +150,12 @@ a.it .t{color:var(--frost)}
 .wd .bg{font:900 22px/1.1 Rubik,system-ui,sans-serif}
 .wd .ex{grid-column:1/-1;font-size:14px;color:var(--mute)}
 .mini{min-height:36px;padding:4px 12px;font-size:14px}
+.idea{display:grid;gap:4px;padding:12px 0;border-top:1px dashed rgba(191,233,255,.22)}
+.idea:first-child{border-top:0}
+.idea .h{font:700 17px/1.3 Rubik,system-ui,sans-serif}
+.idea .src{font-size:13px;color:var(--frost);text-decoration:none}
+.rv{font-size:14px;line-height:1.4}
+.rv b{font-weight:700}
 </style>
 
 <section class="pane" id="overview" aria-label="Огляд">
@@ -158,6 +164,7 @@ a.it .t{color:var(--frost)}
  <div class="fresh" id="ovFresh"></div>
  <div class="card"><button class="go" data-go="agents" type="button"><h2>Агенти зараз</h2></button><div id="ovAgents"></div></div>
  <div class="card"><button class="go" data-go="markets" type="button"><h2>Ринки за добу</h2></button><div class="period" id="ovMkP"></div><div id="ovMk"></div></div>
+ <div class="card"><button class="go" data-go="news" data-cat="ideas" type="button"><h2>Ідеї для постів</h2></button><div class="list" id="ovIdeas"></div></div>
  <div class="card"><button class="go" data-go="news" type="button"><h2>Головне</h2></button><div class="list" id="ovNews"></div></div>
  <div class="card"><button class="go" data-go="jobs" type="button"><h2>Вакансії під профіль</h2></button><div class="mute" id="ovJobsP"></div><div class="list" id="ovJobs"></div></div>
  <div class="grid2">
@@ -408,6 +415,8 @@ function spark(a,up){a=(a||[]).filter(x=>x!=null);if(a.length<2)return '<svg cla
 const chips=(el,items,cur,on)=>{el.innerHTML=items.map(([k,l,n])=>`<button class="chip" type="button" data-k="${esc(k)}" aria-pressed="${k===cur}">${esc(l)}${n!=null?`<b>${n}</b>`:''}</button>`).join('');
  el.onclick=e=>{const b=e.target.closest('[data-k]');if(b)on(b.dataset.k)}};
 
+/* ---------- post ideas ---------- */
+const ideaItem=i=>`<div class="idea"><div class="row"><span class="k dot">${esc(i.f||'пост')}</span>${i.tp?`<span class="mute" style="font-size:13px">${esc(i.tp)}</span>`:''}</div><div class="h">${esc(i.t)}</div>${i.a?`<div style="font-size:15px">${esc(i.a)}</div>`:''}${i.u?`<a class="src" href="${safeUrl(i.u)}" target="_blank" rel="noopener">↗ ${esc(i.n||i.s||'джерело')}${i.s&&i.n?' · '+esc(i.s):''}</a>`:''}</div>`;
 /* ---------- overview ---------- */
 const STL={running:'працює',today:'сьогодні',idle:'простоює'};
 function agentLine(a){return `<div class="ag"><span class="dot ${a.st==='running'?'running':a.st==='today'?'today':'idle'}" aria-hidden="true"></span>
@@ -425,12 +434,14 @@ function overview(){
  const movers=rows.filter(r=>['idx','co','cmd','sec','reg'].includes(r.g)&&r.ch!=null).sort((a,b)=>b.ch-a.ch);
  $('#ovMkP').textContent='Зміна за 1 торговий день · '+period(rows);
  $('#ovMk').innerHTML=key.map(mrow).join('')+`<div class="grid2" style="margin-top:10px"><div><div class="mute">Лідери</div>${movers.slice(0,3).map(mrow).join('')}</div><div><div class="mute">Аутсайдери</div>${movers.slice(-3).reverse().map(mrow).join('')}</div></div>`;
+ const ID=(R.ideas&&R.ideas.items)||[];
+ $('#ovIdeas').innerHTML=ID.length?ID.slice(0,3).map(ideaItem).join(''):'<div class="empty">Ідеї з’являться після ранкового оновлення</div>';
  const hl=(R.dot.highlights||[]).length?(R.dot.news||[]).filter(n=>n.isCurrent).slice(0,6).map(n=>newsItem({t:n.title,u:n.source&&n.source.url,s:n.source&&n.source.name,k:'dot',sum:n.summary})).join(''):'';
  const top=(R.news.items||[]).slice().sort((a,b)=>(b.sc||0)-(a.sc||0)).slice(0,6).map(newsItem).join('');
  $('#ovNews').innerHTML=hl+top;
  const J=R.work.jobs||[];
- $('#ovJobsP').textContent=`${J.length} вакансій · ${J.filter(j=>j.rel>=70).length} зі збігом 70%+`;
- $('#ovJobs').innerHTML=J.slice(0,3).map(j=>`<a class="it" href="${safeUrl(j.u)}" target="_blank" rel="noopener"><span class="t">${esc(j.t)}</span><span class="m"><span class="pct ${j.rel>=70?'hi':j.rel>=50?'mid':'lo'}" style="font-size:13px">${j.rel}%</span>${esc(j.co)} · ${esc(j.loc)}</span></a>`).join('');
+ $('#ovJobsP').textContent=`${J.length} вакансій · ${J.filter(j=>j.cv!=null).length} оцінено за CV · ${J.filter(j=>j.cv>=70).length} зі збігом 70%+`;
+ $('#ovJobs').innerHTML=J.slice(0,3).map(j=>`<a class="it" href="${safeUrl(j.u)}" target="_blank" rel="noopener"><span class="t">${esc(j.t)}</span><span class="m"><span class="pct ${(j.cv??j.rel)>=70?'hi':(j.cv??j.rel)>=50?'mid':'lo'}" style="font-size:13px">${j.cv??j.rel}%</span>${esc(j.co)} · ${esc(j.loc)}</span></a>`).join('');
  const q=R.act.qollabe;
  $('#ovQ').innerHTML=q?`<div class="stats"><div class="stat"><b>${q.perDay.slice(-7).reduce((a,b)=>a+b,0)}</b><span>комітів за 7 дн.</span></div><div class="stat"><b>${q.branches.length}</b><span>активних гілок</span></div></div><div style="margin-top:8px">${esc(q.commits[0]?q.commits[0].s:'')}</div><div class="mute">${q.commits[0]?ago(q.commits[0].t):''}</div>`:'<div class="empty">Немає доступу до репозиторію</div>';
  const w=(R.bg.words||[])[0];
@@ -487,7 +498,7 @@ function repos(){
 }
 
 /* ---------- news ---------- */
-const NCAT={all:'Усі',dot:'Випуск DOT',world:'Світ',ukraine:'Україна',economy:'Економіка',mnews:'Ринки',startups:'Стартапи',bulgaria:'Болгарія',culture:'Культура',trends:'Тренди',tech:'Tech'};
+const NCAT={all:'Усі',ideas:'Ідеї для постів',dot:'Випуск DOT',world:'Світ',ukraine:'Україна',economy:'Економіка',mnews:'Ринки',startups:'Стартапи',bulgaria:'Болгарія',culture:'Культура',trends:'Тренди',tech:'Tech'};
 let nwCat='all';
 function newsItem(n){return `<a class="it" href="${safeUrl(n.u)}" target="_blank" rel="noopener"><span class="t">${esc(n.t)}</span>${n.sum?`<span class="mute" style="font-size:14px">${esc(n.sum)}</span>`:''}<span class="m"><span class="k ${esc(n.k)}">${esc(NCAT[n.k]||n.k)}</span>${esc(n.s||'')}${n.ts?' · '+ago(n.ts):n.d?' · '+dday(n.d):''}${n.x>1?` · ${n.x} джерела`:''}</span></a>`}
 function allNews(){
@@ -499,9 +510,11 @@ function allNews(){
 }
 function news(){
  const {a,dot}=allNews();
- const cats=['all','dot',...Object.keys(NCAT).filter(k=>k!=='all'&&k!=='dot'&&a.some(n=>n.k===k))];
+ const ID=(R.ideas&&R.ideas.items)||[];
+ const cats=['all','ideas','dot',...Object.keys(NCAT).filter(k=>!['all','dot','ideas'].includes(k)&&a.some(n=>n.k===k))];
  $('#nwCount').textContent=`${a.length+dot.length} матеріалів`;
- chips($('#nwChips'),cats.map(k=>[k,NCAT[k],k==='all'?a.length+dot.length:k==='dot'?dot.length:a.filter(n=>n.k===k).length]),nwCat,k=>{nwCat=k;news()});
+ chips($('#nwChips'),cats.map(k=>[k,NCAT[k],k==='all'?a.length+dot.length:k==='dot'?dot.length:k==='ideas'?ID.length:a.filter(n=>n.k===k).length]),nwCat,k=>{nwCat=k;news()});
+ if(nwCat==='ideas'){$('#nwDot').innerHTML='';$('#nwList').innerHTML=ID.length?`<div class="mute" style="margin-bottom:6px">Ідеї на основі новин дня й вашого досвіду${R.ideas.at?' · '+dt(R.ideas.at):''}</div>`+ID.map(ideaItem).join(''):'<div class="empty">Ідеї з’являться після ранкового оновлення</div>';return}
  const D=R.dot;
  $('#nwDot').innerHTML=(nwCat==='all'||nwCat==='dot')&&D.editorial?`<div class="card ed"><div class="row"><h2 style="margin:0">Випуск DOT · ${dday(D.editionDate)}</h2><span class="tag">${D.status==='partial'?'частковий':esc(D.status||'')}</span></div>${(D.editorial||[]).map(p=>`<p style="margin:0">${esc(p)}</p>`).join('')}${(D.highlights||[]).length?`<ul class="q c">${D.highlights.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>`:''}</div>`:'';
  const list=nwCat==='dot'?dot:nwCat==='all'?dot.filter(n=>n.cur).concat(a):a.filter(n=>n.k===nwCat);
@@ -562,14 +575,15 @@ function salary(j){if(!j.smin&&!j.smax)return '<span class="sal na">зарпла
 function jobs(){
  const W=R.work,J=W.jobs||[];$('#jbAsOf').textContent='зібрано '+dt(W.asOf);
  const sal=J.filter(j=>j.smin||j.smax),ok=sal.filter(j=>(j.smax||j.smin)>=SALARY);
- $('#jbStats').innerHTML=[[J.length,'вакансій під профіль'],[J.filter(j=>j.rel>=70).length,'збіг 70%+'],[J.filter(j=>j.rm).length,'remote'],[sal.length,'з вказаною зарплатою'],[ok.length,`від ${SALARY} € на місяць`]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
- const F={all:['Усі',j=>1],top:['70%+',j=>j.rel>=70],rm:['Remote',j=>j.rm],sal:['З зарплатою',j=>j.smin||j.smax],ok:[`Від ${SALARY} €`,j=>(j.smax||j.smin)>=SALARY]};
+ $('#jbStats').innerHTML=[[J.length,'вакансій під профіль'],[J.filter(j=>j.cv!=null).length,'оцінено за CV'],[J.filter(j=>j.cv>=70).length,'збіг за CV 70%+'],[J.filter(j=>j.rm).length,'remote'],[sal.length,'з вказаною зарплатою'],[ok.length,`від ${SALARY} € на місяць`]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+ const F={all:['Усі',j=>1],cv:['Оцінені за CV',j=>j.cv!=null],top:['За CV 70%+',j=>j.cv>=70],rm:['Remote',j=>j.rm],sal:['З зарплатою',j=>j.smin||j.smax],ok:[`Від ${SALARY} €`,j=>(j.smax||j.smin)>=SALARY]};
  chips($('#jbChips'),Object.entries(F).map(([k,[l,f]])=>[k,l,J.filter(f).length]),jbF,k=>{jbF=k;jobs()});
- $('#jbList').innerHTML=J.filter(F[jbF][1]).map(j=>`<div class="job"><div class="h">${link(j.u,esc(j.t))}<span class="pct ${j.rel>=70?'hi':j.rel>=50?'mid':'lo'}">${j.rel}%</span></div>
+ $('#jbList').innerHTML=J.filter(F[jbF][1]).map(j=>{const p=j.cv!=null?j.cv:j.rel;return `<div class="job"><div class="h">${link(j.u,esc(j.t))}<span class="pct ${p>=70?'hi':p>=50?'mid':'lo'}" title="${j.cv!=null?'оцінка за CV':'збіг за ключовими словами'}">${p}%</span></div>
   <div class="mute" style="font-size:14px">${esc(j.co)} · ${esc(j.loc)}${j.rm?' · remote':''} · ${esc(j.src)} · ${ago(j.ts)}</div>
   <div class="sum">${esc(j.sum||'')}</div>
   <div class="row">${salary(j)}</div>
-  ${(j.sk||[]).length?`<div class="sk">${j.sk.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}</div>`).join('')||'<div class="empty">Немає вакансій за цим фільтром</div>';
+  ${j.fit?`<div class="rv"><b class="up">✓ Підходить:</b> ${esc(j.fit)}</div>`:''}${j.gap?`<div class="rv"><b style="color:var(--pow)">△ Чого бракує:</b> ${esc(j.gap)}</div>`:''}
+  ${(j.sk||[]).length?`<div class="sk">${j.sk.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`:''}<div class="mute" style="font-size:12px">${j.cv!=null?'Оцінка за CV':'Збіг за ключовими словами'}</div></div>`}).join('')||'<div class="empty">Немає вакансій за цим фільтром</div>';
  $('#jbGrow').innerHTML=(W.growing||[]).map(n=>newsItem(Object.assign({},n,{k:'funding'}))).join('')||'<div class="empty">Немає</div>';
  $('#jbBoards').innerHTML=(W.boards||[]).map(b=>`<a class="it" href="${safeUrl(b.u)}" target="_blank" rel="noopener"><span class="t">${esc(b.n)}</span><span class="m">${esc(b.d)}</span></a>`).join('');
 }
@@ -592,7 +606,7 @@ async function boot(){
  for(const f of [overview,qollabe,agents,repos,news,markets,tech,jobs,bgDay]){try{f()}catch(e){console.error(f.name,e)}}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dw]');if(b){known['d:'+b.dataset.dw]=!known['d:'+b.dataset.dw];try{localStorage.setItem('frost.bg',JSON.stringify(known))}catch(err){}bgDay();return}
- const g=e.target.closest('.go[data-go]');if(g)go(g.dataset.go,true)});
+ const g=e.target.closest('.go[data-go]');if(g){if(g.dataset.cat){nwCat=g.dataset.cat;news()}go(g.dataset.go,true)}});
 $('#bgDayMore').addEventListener('click',()=>{bgShow+=20;bgDay()});
 
 /* ---- nav ---- */

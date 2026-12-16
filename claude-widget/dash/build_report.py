@@ -138,7 +138,7 @@ def work():
         jj["own"] = bool(v)
         jj.pop("d", None)
         jobs.append(jj)
-    jobs.sort(key=lambda j: -(j["cv"] if j.get("cv") is not None else j.get("rel", 0)))
+    jobs.sort(key=lambda j: (j.get("cv") is None, -(j["cv"] if j.get("cv") is not None else j.get("rel", 0))))  # reviewed against the CV first
     return {"asOf": w.get("asOf"), "jobs": jobs, "growing": w.get("growing", []), "boards": w.get("boards", []), "failed": w.get("failed")}
 
 
