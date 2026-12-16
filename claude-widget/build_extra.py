@@ -307,14 +307,19 @@ def parse_salary(text):
 
 PENALTY = [(r"\bintern(ship)?\b|werkstudent|working student|praktikum|stage\b|apprenti", 45),
            (r"german[- ]speaking|deutsch|fluent (in )?german|french[- ]speaking|fluent (in )?french|dutch[- ]speaking|(m/w/d)", 30),
-           (r"\b(staff|principal|head of|director|vp)\b", 10), (r"full[- ]?stack|backend|frontend|devops|sap\b", 15)]
+           (r"\b(staff|principal|head of|director|vp)\b", 18), (r"full[- ]?stack|backend|frontend|devops|sap\b", 15)]
+
+
+CORE = re.compile(r"product manager|product owner|product research|market research|data analyst|business analyst|analytics|automation|ai workflow|integration|insights|growth", re.I)
 
 
 def score_job(title, text):
     blob = (title + " " + text).lower()
-    s = sum(w for k, w in SKILLS.items() if k in blob)
+    s = min(48, sum(w for k, w in SKILLS.items() if k in blob))  # long postings name many skills: cap them
     if ROLE.search(title):
         s += 25
+    if CORE.search(title):
+        s += 12
     for rx, minus in PENALTY:
         if re.search(rx, title, re.I) or (minus >= 30 and re.search(rx, text[:1500], re.I)):
             s -= minus
@@ -334,10 +339,13 @@ def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None
         if m:
             lo, hi, cur, period = parse_salary(m.group(0))
     elo, ehi = eur_month(lo, hi, cur, period)
+    if (elo and elo < 900) or (elo and ehi and ehi > elo * 3):  # a stray number in the text, not a salary range
+        elo = ehi = None
     blob = (title + " " + body).lower()
     sk = [k for k, _ in sorted(SKILLS.items(), key=lambda kv: -kv[1]) if k in blob][:7]
     remote = bool(re.search(r"\bremote\b|remote-first|fully remote|home office", (loc or "") + " " + body[:1500], re.I))
-    return {"t": B.clean(title)[:90], "co": B.clean(company)[:40], "u": url, "loc": B.clean(loc or "Remote")[:40], "src": src,
+    title = re.sub(r"\s*\|.*$", "", B.clean(title))  # "Role | Country | Remote" variants of one posting
+    return {"t": title[:90], "co": B.clean(company)[:40], "u": url, "loc": B.clean(loc or "Remote")[:40], "src": src,
             "ts": int(ts or NOW.timestamp()), "rel": min(95, score_job(title, body[:4000]) + (6 if HOME.search(loc or "") else 0)), "smin": elo, "smax": ehi,
             "d": body[:1400], "sk": sk, "rm": remote}
 
