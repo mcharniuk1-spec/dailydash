@@ -261,16 +261,23 @@ def tech():
 # ---------------------------------------------------------------- work
 ROLE = re.compile(r"product (manager|owner|analyst|operations|ops)|\bpm\b|data analyst|business analyst|analytics|\bbi\b|business intelligence|"
                   r"automation|integration|data engineer|analytics engineer|knowledge|operations analyst|growth analyst|marketing analyst|"
-                  r"product marketing|insights|revops|no-?code", re.I)
+                  r"product marketing|insights|revops|no-?code|product research|market research|research (manager|analyst)|economist|economic analyst|"
+                  r"strategy analyst|growth manager|growth lead|ai (automation|solutions|operations|product)|workflow|process automation", re.I)
 SKILLS = {"sql": 8, "python": 8, "excel": 4, "power bi": 6, "tableau": 5, "looker": 5, "analytics": 6, "analysis": 4, "product": 6, "roadmap": 4,
           "stakeholder": 3, "a/b": 4, "experiment": 3, "kpi": 4, "dashboard": 5, "etl": 5, "pipeline": 5, "api": 4, "integration": 5,
-          "automation": 6, "zapier": 4, "make.com": 4, "n8n": 5, "airtable": 3, "notion": 3, "knowledge base": 5, "llm": 4, "ai": 3,
+          "automation": 6, "zapier": 4, "make.com": 4, "n8n": 7, "airtable": 3, "notion": 3, "knowledge base": 5, "llm": 6, "ai": 3,
           "marketing": 4, "growth": 4, "forecast": 4, "econom": 5, "finance": 3, "statistics": 4, "data": 4, "crm": 3, "jira": 2,
-          "english": 2, "saas": 3, "startup": 3, "b2b": 2, "fintech": 2, "agtech": 3, "agri": 3}
+          "english": 2, "saas": 3, "startup": 3, "b2b": 2, "fintech": 2, "agtech": 3, "agri": 3,
+          # from the CV (product research, analytics, data and automation)
+          "postgres": 6, "bigquery": 7, "looker studio": 4, "ga4": 4, "google analytics": 4, "market sizing": 6, "market research": 6,
+          "financial model": 5, "cohort": 4, "benchmark": 3, "mvp": 5, "go-to-market": 4, "positioning": 4, "ux": 3, "b2c": 2,
+          "e-commerce": 3, "legaltech": 4, "legal tech": 4, "agent": 4, "prompt": 3, "openai": 3, "claude": 3, "research": 4,
+          "policy": 3, "workflow": 4, "orchestration": 4, "user research": 4, "discovery": 3, "sales": 2}
 EU = re.compile(r"europe|\beu\b|emea|germany|deutschland|berlin|munich|münchen|hamburg|france|paris|spain|madrid|barcelona|portugal|lisbon|netherlands|amsterdam|"
                 r"poland|warsaw|krak|czech|prague|austria|vienna|ireland|dublin|belgium|brussels|sweden|stockholm|denmark|copenhagen|finland|helsinki|"
                 r"estonia|tallinn|latvia|riga|lithuania|vilnius|romania|bucharest|bulgaria|sofia|varna|italy|milan|greece|athens|cyprus|malta|luxembourg|"
                 r"hungary|budapest|croatia|slovenia|slovakia|ukraine|kyiv|remote|anywhere|worldwide", re.I)
+HOME = re.compile(r"remote|anywhere|worldwide|bulgaria|varna|sofia|europe|emea", re.I)  # CV: Varna, Bulgaria, remote
 FX_EUR = {"EUR": 1.0, "USD": 0.93, "GBP": 1.17, "PLN": 0.23, "CHF": 1.05, "SEK": 0.087, "DKK": 0.134, "CZK": 0.04}
 
 
@@ -331,7 +338,7 @@ def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None
     sk = [k for k, _ in sorted(SKILLS.items(), key=lambda kv: -kv[1]) if k in blob][:7]
     remote = bool(re.search(r"\bremote\b|remote-first|fully remote|home office", (loc or "") + " " + body[:1500], re.I))
     return {"t": B.clean(title)[:90], "co": B.clean(company)[:40], "u": url, "loc": B.clean(loc or "Remote")[:40], "src": src,
-            "ts": int(ts or NOW.timestamp()), "rel": score_job(title, body[:4000]), "smin": elo, "smax": ehi,
+            "ts": int(ts or NOW.timestamp()), "rel": min(95, score_job(title, body[:4000]) + (6 if HOME.search(loc or "") else 0)), "smin": elo, "smax": ehi,
             "d": body[:1400], "sk": sk, "rm": remote}
 
 
@@ -368,7 +375,21 @@ def jobs():
         items = B.parse_feed(raw, "job", "DOU", cap=40)
         return [job(i["t"].split(" в ")[0], (i["t"].split(" в ", 1) + [""])[1].split(",")[0], i["u"], "Remote, Україна/ЄС", i["t"], "DOU", i["ts"], i["t"]) for i in items]
 
-    for name, fn in [("arbeitnow", arbeitnow), ("remotive:product", lambda: remotive("product")), ("remotive:data", lambda: remotive("data")),
+    def wwr(cat):
+        raw = B.get(f"https://weworkremotely.com/categories/{cat}.rss")
+        res = []
+        for it in re.findall(r"<item>(.*?)</item>", raw, re.S):
+            g = lambda tag: (re.search(rf"<{tag}>(.*?)</{tag}>", it, re.S) or [None, ""])[1]  # noqa: E731
+            t = B.clean(re.sub(r"<!\[CDATA\[|\]\]>", "", g("title")))
+            co, _, ti = t.partition(": ")
+            region = B.clean(g("region")) or "Anywhere in the World"
+            when = B.when(B.clean(g("pubDate")))
+            res.append(job(ti or t, co, B.clean(g("link")), region, B.clean(re.sub(r"<!\[CDATA\[|\]\]>", "", g("description"))), "We Work Remotely",
+                           (when or NOW).timestamp()))
+        return res
+
+    for name, fn in [("wwr:product", lambda: wwr("remote-product-jobs")), ("wwr:management", lambda: wwr("remote-management-and-finance-jobs")),
+                     ("arbeitnow", arbeitnow), ("remotive:product", lambda: remotive("product")), ("remotive:data", lambda: remotive("data")),
                      ("remotive:business", lambda: remotive("business")), ("himalayas", himalayas), ("jobicy", jobicy),
                      ("dou:pm", lambda: dou("Product Manager")), ("dou:analyst", lambda: dou("Analyst"))]:
         out += [j for j in B.attempt("jobs:" + name, fn, []) if j]
@@ -379,7 +400,7 @@ def jobs():
             continue
         seen.add(key)
         uniq.append(j)
-    return uniq[:40]
+    return uniq[:60]
 
 
 BOARDS = [
