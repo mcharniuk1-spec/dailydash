@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 SRC, ACT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 TRIG = sys.argv[4] if len(sys.argv) > 4 else None
 SUMS = sys.argv[5] if len(sys.argv) > 5 else None
+IDEAS = sys.argv[6] if len(sys.argv) > 6 else None  # post ideas written by the daily run
 NOW = datetime.now(timezone.utc)
 MISSING = {}
 
@@ -128,11 +129,16 @@ def work():
         if skip.search(j.get("t", "")) or j.get("rel", 0) < 20:
             continue
         jj = dict(j)
-        jj["sum"] = sums.get(j["u"]) or summary(j.get("d", ""))
-        jj["own"] = bool(sums.get(j["u"]))
+        v = sums.get(j["u"])
+        if isinstance(v, dict):  # a review against the CV: {s, fit, gap, p}
+            jj["sum"] = v.get("s") or summary(j.get("d", ""))
+            jj["fit"], jj["gap"], jj["cv"] = v.get("fit", ""), v.get("gap", ""), v.get("p")
+        else:
+            jj["sum"] = v or summary(j.get("d", ""))
+        jj["own"] = bool(v)
         jj.pop("d", None)
         jobs.append(jj)
-    jobs.sort(key=lambda j: -j.get("rel", 0))
+    jobs.sort(key=lambda j: -(j["cv"] if j.get("cv") is not None else j.get("rel", 0)))
     return {"asOf": w.get("asOf"), "jobs": jobs, "growing": w.get("growing", []), "boards": w.get("boards", []), "failed": w.get("failed")}
 
 
@@ -170,7 +176,7 @@ def main():
         "markets": {"asOf": mk.get("asOf"), "rows": mk.get("mk", []), "macro": mk.get("macro", []), "news": mk.get("news", []), "failed": mk.get("failed")},
         "tech": {"asOf": tech.get("asOf"), "repos": tech.get("repos", []), "products": tech.get("products", []), "funding": tech.get("funding", [])},
         "work": work(), "bg": bulgarian(), "act": activity(),
-        "scheduled": trig, "missing": MISSING,
+        "scheduled": trig, "ideas": (load(IDEAS, "ideas") if IDEAS else None) or {"items": []}, "missing": MISSING,
     }
     with open(OUT, "w") as f:
         json.dump(rep, f, ensure_ascii=False, separators=(",", ":"))

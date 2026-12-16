@@ -342,6 +342,9 @@ def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None
             "d": body[:1400], "sk": sk, "rm": remote}
 
 
+SRC_COUNTS = {}
+
+
 def jobs():
     out = []
 
@@ -377,6 +380,7 @@ def jobs():
 
     def wwr(cat):
         raw = B.get(f"https://weworkremotely.com/categories/{cat}.rss")
+        raw = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
         res = []
         for it in re.findall(r"<item>(.*?)</item>", raw, re.S):
             g = lambda tag: (re.search(rf"<{tag}>(.*?)</{tag}>", it, re.S) or [None, ""])[1]  # noqa: E731
@@ -392,7 +396,9 @@ def jobs():
                      ("arbeitnow", arbeitnow), ("remotive:product", lambda: remotive("product")), ("remotive:data", lambda: remotive("data")),
                      ("remotive:business", lambda: remotive("business")), ("himalayas", himalayas), ("jobicy", jobicy),
                      ("dou:pm", lambda: dou("Product Manager")), ("dou:analyst", lambda: dou("Analyst"))]:
-        out += [j for j in B.attempt("jobs:" + name, fn, []) if j]
+        got = B.attempt("jobs:" + name, fn, [])
+        SRC_COUNTS[name] = [len(got), sum(1 for j in got if j)]  # [read, kept after role/location filter]
+        out += [j for j in got if j]
     seen, uniq = set(), []
     for j in sorted(out, key=lambda j: (-j["rel"], -j["ts"])):
         key = (j["t"].lower(), j["co"].lower())
@@ -435,7 +441,7 @@ def main():
     t = tech()
     write("tech", {**t, "failed": [f for f in FAILED if f.startswith(("github", "rss"))][:30]})
     write("work", {"jobs": jobs(), "growing": t["funding"][:14], "boards": [{"n": n, "u": u, "d": d} for n, u, d in BOARDS], "proj": B.attempt("github", B.projects, []),
-                   "failed": [f for f in FAILED if f.startswith(("jobs", "github"))][:30]})
+                   "failed": [f for f in FAILED if f.startswith(("jobs", "github"))][:30], "sources": SRC_COUNTS})
     print(f"markets={len(mk)} repos={len(t['repos'])} products={len(t['products'])} funding={len(t['funding'])}")
     print("failed:", *FAILED, sep="\n  ")
 
