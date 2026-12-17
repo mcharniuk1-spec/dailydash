@@ -1,0 +1,57 @@
+name: Claude Bulgarian dictionary
+
+# Builds artifacts/claude/bg/ (frequency-ranked deck, search index by letter, grammar cards) from Wiktionary
+# (kaikki.org) and a Bulgarian frequency list, and commits it to the data branch `claude-widget-data`.
+on:
+  push:
+    branches: [claude/widget-feed]
+    paths: ["claude-widget/build_bg.py", "claude-widget/bg_grammar.json", ".github/workflows/claude-bulgarian.yml"]
+  schedule:
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: claude-widget-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Filter Wiktionary to Bulgarian
+        run: |
+          set -o pipefail
+          curl -sSfL --retry 3 https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz \
+            | gzip -dc \
+            | grep -E '"(lang_code|code)": ?"bg"' > "$RUNNER_TEMP/bg.jsonl"
+          wc -l "$RUNNER_TEMP/bg.jsonl"
+
+      - name: Build study data
+        run: python claude-widget/build_bg.py "$RUNNER_TEMP/out" "$RUNNER_TEMP/bg.jsonl"
+
+      - name: Commit to data branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          cd "$RUNNER_TEMP"
+          git clone -q --depth 1 --branch claude-widget-data "https://x-access-token:${TOKEN}@github.com/${REPO}" pub
+          cd pub
+          rm -rf artifacts/claude/bg
+          mkdir -p artifacts/claude
+          cp -r "$RUNNER_TEMP/out/bg" artifacts/claude/bg
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git -c user.name="claude-widget-feed" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "bulgarian data $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push -q origin HEAD:claude-widget-data && break; git pull -q --rebase origin claude-widget-data; done
