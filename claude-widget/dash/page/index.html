@@ -400,7 +400,7 @@ $('#bgNext').addEventListener('click',()=>{shift++;bg()});
 
 /* ---- daily report: real data from data/report.json ---- */
 const TZ='Europe/Sofia';
-const SALARY=3500;
+let SALARY=null; // the person's target, read from the private data/profile.json, never written in the code
 let R=null;
 const nf=(v,d)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('uk-UA',{maximumFractionDigits:d??(Math.abs(v)>=1000?0:Math.abs(v)>=10?2:4)});
 const sg=v=>v==null||isNaN(v)?'—':(v>0?'▲ +':v<0?'▼ ':'')+Number(v).toLocaleString('uk-UA',{maximumFractionDigits:2})+'%';
@@ -571,12 +571,12 @@ function tech(){
 /* ---------- jobs ---------- */
 let jbF='all';
 function salary(j){if(!j.smin&&!j.smax)return '<span class="sal na">зарплата не вказана</span>';const hi=j.smax||j.smin,lo=j.smin||j.smax;
- return `<span class="sal ${hi>=SALARY?'ok':'low'}">€${nf(lo,0)}${hi!==lo?'–'+nf(hi,0):''}/міс</span>`}
+ return `<span class="sal ${SALARY==null?'na':hi>=SALARY?'ok':'low'}">€${nf(lo,0)}${hi!==lo?'–'+nf(hi,0):''}/міс</span>`}
 function jobs(){
  const W=R.work,J=W.jobs||[];$('#jbAsOf').textContent='зібрано '+dt(W.asOf);
- const sal=J.filter(j=>j.smin||j.smax),ok=sal.filter(j=>(j.smax||j.smin)>=SALARY);
- $('#jbStats').innerHTML=[[J.length,'вакансій під профіль'],[J.filter(j=>j.cv!=null).length,'оцінено за CV'],[J.filter(j=>j.cv>=70).length,'збіг за CV 70%+'],[J.filter(j=>j.rm).length,'remote'],[sal.length,'з вказаною зарплатою'],[ok.length,`від ${SALARY} € на місяць`]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
- const F={all:['Усі',j=>1],cv:['Оцінені за CV',j=>j.cv!=null],top:['За CV 70%+',j=>j.cv>=70],rm:['Remote',j=>j.rm],sal:['З зарплатою',j=>j.smin||j.smax],ok:[`Від ${SALARY} €`,j=>(j.smax||j.smin)>=SALARY]};
+ const sal=J.filter(j=>j.smin||j.smax),ok=SALARY==null?[]:sal.filter(j=>(j.smax||j.smin)>=SALARY);
+ $('#jbStats').innerHTML=[[J.length,'вакансій під профіль'],[J.filter(j=>j.cv!=null).length,'оцінено за CV'],[J.filter(j=>j.cv>=70).length,'збіг за CV 70%+'],[J.filter(j=>j.rm).length,'remote'],[sal.length,'з вказаною зарплатою'],...(SALARY==null?[]:[[ok.length,`від ${SALARY} € на місяць`]])].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+ const F={all:['Усі',j=>1],cv:['Оцінені за CV',j=>j.cv!=null],top:['За CV 70%+',j=>j.cv>=70],rm:['Remote',j=>j.rm],sal:['З зарплатою',j=>j.smin||j.smax],...(SALARY==null?{}:{ok:[`Від ${SALARY} €`,j=>(j.smax||j.smin)>=SALARY]})};
  chips($('#jbChips'),Object.entries(F).map(([k,[l,f]])=>[k,l,J.filter(f).length]),jbF,k=>{jbF=k;jobs()});
  $('#jbList').innerHTML=J.filter(F[jbF][1]).map(j=>{const p=j.cv!=null?j.cv:j.rel;return `<div class="job"><div class="h">${link(j.u,esc(j.t))}<span class="pct ${p>=70?'hi':p>=50?'mid':'lo'}" title="${j.cv!=null?'оцінка за CV':'збіг за ключовими словами'}">${p}%</span></div>
   <div class="mute" style="font-size:14px">${esc(j.co)} · ${esc(j.loc)}${j.rm?' · remote':''} · ${esc(j.src)} · ${ago(j.ts)}</div>
@@ -601,6 +601,7 @@ function bgDay(){
 
 /* ---------- boot ---------- */
 async function boot(){
+ try{const p=await fetch('data/profile.json',{cache:'no-store'});if(p.ok){const j=await p.json();SALARY=(j.salaryEurMonth&&j.salaryEurMonth.want)||null}}catch(e){}
  try{const r=await fetch('data/report.json',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);R=await r.json()}
  catch(e){document.querySelectorAll('.pane .wrap').forEach(w=>w.insertAdjacentHTML('afterbegin',`<div class="card"><h2>Дані не завантажились</h2><p class="mute">${esc(e.message)}</p></div>`));return}
  for(const f of [overview,qollabe,agents,repos,news,markets,tech,jobs,bgDay]){try{f()}catch(e){console.error(f.name,e)}}

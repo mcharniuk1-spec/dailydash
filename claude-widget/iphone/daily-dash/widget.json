@@ -1,0 +1,41 @@
+{
+ "skill": "396d34a6.b00e4893",
+ "harness": "1.1",
+ "name": "Daily Dash",
+ "prompt": "Новинний віджет без погоди: збирати новини з багатьох новинних сайтів і показувати найцікавіше про світ, економіку, Україну, Болгарію, культуру, стартапи й продуктові можливості, тренди соцмереж і нову музику, з посиланнями на джерела. Ринки: прирости основних валют, індексів і секторів, які сектори ростуть, а які падають, зі стрілочкою й кольором, основні економічні показники. Ідеї щодо публікацій для постів на основі новин. Шукати вакансії й оглядати їх з урахуванням мого CV. Задачі, які агенти виконали в проєктах, і статистика DOT замість його новин. Більше інтерактивності й вибору тем у самому віджеті. Дані через GitHub Actions у репозиторії dailydash, оновлювати щоранку о 8. Чорний колір, тонка обводка по контуру, ніби рваний папір, категорії кольорами й маленькими вибуховими стікерами.",
+ "look": {
+  "level": 4,
+  "style": "Torn clipping board",
+  "idea": "What matters now in news, markets, posts and jobs",
+  "hero": "Boom stickers of topics that filter the headlines",
+  "archetype": "color-coded list",
+  "palette": "black sheet, white torn hairline, sticker colors per topic, green up, red down, yellow accent",
+  "type": "rounded"
+ },
+ "hosts": [
+  "raw.githubusercontent.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "feed": true,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  },
+  {
+   "kind": "routine",
+   "origin": "asked",
+   "words": "оновлювати о кожної 8 ранку",
+   "cron": "CRON_TZ=Europe/Sofia 51 7 * * *",
+   "when": "щоранку о 7:51 за Софією, щоб до 8:00 усе було свіже",
+   "reads": [],
+   "most": {
+    "ideas": 8,
+    "jobs": 10
+   }
+  }
+ ]
+}

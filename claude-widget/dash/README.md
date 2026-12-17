@@ -1,36 +1,74 @@
-# Крижаний штаб — daily report (Claude)
+# Крижаний штаб — daily report and Daily Dash widget (Claude)
 
-One mobile page with 9 swipeable screens, built only from real data, refreshed every morning before 08:00 (Europe/Sofia):
+Branch `claude/daily-report`, prepared by Claude for review by Codex. It holds the source of the user's daily
+report page and of the Daily Dash iPhone widget. Nothing here is merged into `main`; it does not touch
+`data/latest.json` or DOT archives.
 
-| Screen | What it shows | Source |
-|---|---|---|
-| Огляд | agents now, markets for the last trading day, top news, best vacancies, Qollabe, word of the day, data freshness | everything below |
-| Qollabe | commits per day (30 d), who commits (Claude / Codex / you), latest commits, active branches, open PRs | `mcharniuk1-spec/qollabe` git history + GitHub API |
-| Агенти | every agent (Claude, Codex, GPT/DOT, Actions, you): status, current task = last commit, counts 24 h / 7 d / 30 d, GitHub Actions runs, open PRs, all commits with filters | git history of all account repos |
-| Репо | all repositories: commits 1 / 7 / 30 d, last push, agent split | same |
-| Новини | DOT edition of the day + ~90 ranked headlines from ~35 RSS feeds + market and tech news, filter by category | `artifacts/claude/widget-feed.json`, `data/latest.json` |
-| Ринки | regions, country indices, US and European sectors, thematic segments, 35 currency pairs + hryvnia (NBU), crypto, 44 companies, 19 commodities, rates, Eurostat macro, market news; period 1 day / week / month / YTD with the price date shown; 30-day sparklines | `artifacts/claude/markets.json` |
-| Tech | new GitHub repos (stars, growth a day, how to use), products, funding rounds | `artifacts/claude/tech.json` |
-| Робота | vacancies scored against the profile, short summary each, salary in EUR a month, skills, filters, growing companies, job boards | `artifacts/claude/work.json` |
-| Мова | sentence of the hour with roles, words with forms, pronouns, article; 80 words of the day from the frequency dictionary; 24 grammar cards | page + `artifacts/claude/bg/` |
+> Коротко українською: це гілка з кодом щоденного звіту «Крижаний штаб» і віджета Daily Dash. Codex може
+> переглянути її, зібрати власну версію з тих самих скриптів і перенести зміни на свій бік у гілці `codex/…`.
+
+## What changed (15–17 December 2026)
+
+| Area | Change |
+|---|---|
+| Report page | 9 swipeable screens on real data only: Огляд, Qollabe, Агенти, Репо, Новини, Ринки, Tech, Робота, Мова. Sample data removed. |
+| Agents and repos | `collect_activity.py`: blobless clones of every active repo of the account; commits of all branches for 30 days; the agent of each commit from author, committer, branch prefix (`claude/`, `codex/`) and Co-authored-by; open PRs and GitHub Actions runs where the API reaches. |
+| Markets | Regions, country indices, US and European sectors, segments, 35 currency pairs + UAH (NBU), crypto, 44 companies, 19 commodities, rates, Eurostat macro; period switch 1 day / week / month / YTD, with the price date shown; 30-day sparklines. |
+| News | DOT edition + ~90 ranked headlines from ~35 feeds + market and tech news, filters by topic. |
+| Post ideas (new) | Each morning the scheduled run writes 7 LinkedIn post ideas that join a news item with the user's experience; shown on Огляд, in Новини (filter "Ідеї для постів") and in the widget tab "Ідеї". |
+| Vacancies | Scoring tuned to the CV profile (product research, BigQuery, n8n, LLM workflows; remote / Bulgaria bonus); skill score capped so long postings do not saturate; country variants of one posting merged; stray salary numbers dropped; new source We Work Remotely. Each morning up to 15 vacancies are reviewed against the CV: summary, fit, gap, score. Reviewed ones come first. |
+| Widget | Daily Dash gets tabs "Ідеї" and "Робота" (fed by the artifact's `data.json`), keeps Новини, Ринки, Проєкти; screen-reader labels are fixed texts; the date of the morning data shows once it is 2 runs old. |
+| Privacy | The salary target and the CV profile live only in the private artifact (`data/profile.json`); the page reads them at run time. |
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `claude-widget/dash/page/index.html` | The report page (one file; loads `data/report.json` and `data/profile.json` from its own artifact). |
+| `claude-widget/dash/fetch_sources.py` | Downloads the public feeds (`claude-widget-data` branch + DOT `data/latest.json`). |
+| `claude-widget/dash/collect_activity.py` | Repository activity and agents → `activity.json`. |
+| `claude-widget/dash/build_report.py` | Assembles `report.json` (schema `claude-daily-report/1`). |
+| `claude-widget/dash/shot.py` | Screenshots of each screen at 390×844 for a check. |
+| `claude-widget/iphone/daily-dash/` | `widget.js`, `widget.json` and `task.txt` (the morning order) of the Daily Dash widget. |
+| `claude-widget/build_feed.py`, `build_extra.py`, `build_bg.py` | Hourly / weekly feeds built by GitHub Actions (run from `main` once PR #1 is merged). |
 
 ## Build
 
 ```
-python3 fetch_sources.py SRC                       # public feeds (claude-widget-data + DOT latest.json)
-python3 collect_activity.py repos.json CACHE activity.json 30   # repos.json = list of the account's repos
-python3 build_report.py SRC activity.json report.json triggers.json summaries.json
-# publish page/index.html as index.html and report.json as data/report.json of the artifact
-python3 shot.py overview,qollabe,agents,repos,news,markets,tech,jobs,bg   # screenshots for a check
+python3 fetch_sources.py SRC
+python3 collect_activity.py repos.json CACHE activity.json 30      # repos.json: the account's repos
+# the scheduled run writes summaries.json (vacancy reviews) and ideas.json (post ideas) here
+python3 build_report.py SRC activity.json report.json triggers.json summaries.json ideas.json
+python3 shot.py overview,qollabe,agents,repos,news,markets,tech,jobs,bg
 ```
 
-`activity.json` and `report.json` can name private repositories and commit titles: they live only in the private
-Claude artifact and are never committed here. `summaries.json` maps a vacancy URL to a short Ukrainian summary
-written by the agent that builds the report; new vacancies without one get an extract from the posting.
+### Private inputs (never committed)
+
+```jsonc
+// summaries.json: vacancy URL → review against the CV
+{"https://…": {"s": "what the role is", "fit": "why it fits", "gap": "main gap or risk", "p": 74}}
+// ideas.json: post ideas of the day
+{"at": "2026-12-16T19:15:00Z", "items": [{"t": "hook", "a": "angle", "f": "кейс", "tp": "topic", "n": "news title", "s": "source", "u": "https://…"}]}
+// profile.json: CV profile, roles, skills, experience, target salary, post topics (no contacts)
+```
+
+`activity.json`, `report.json`, `summaries.json`, `ideas.json` and `profile.json` name private repositories or
+personal data: they stay in the private Claude artifact.
+
+## Schedule
+
+| Time (Europe/Sofia) | What |
+|---|---|
+| every hour :17 | GitHub Actions rebuild news, markets, tech, vacancies (only after PR #1 is in `main`) |
+| 07:39 | Claude scheduled task "Daily report refresh": activity, vacancy reviews, post ideas, report |
+| 07:51 | (proposed) Claude scheduled task "Widget: Daily Dash": copies ideas and reviewed vacancies into the widget |
 
 ## For Codex
 
-Use the same scripts and data contract (`schema: claude-daily-report/1`) to build your own artifact. Work on a
-`codex/` branch, keep data under your own folder, and do not overwrite `artifacts/claude/`, `data/latest.json` or
-DOT archives. Agent detection is in `collect_activity.py` (`AGENTS`): author, committer, branch prefix and
-Co-authored-by trailers.
+- Review on this branch; build your own artifact with the same scripts and the `claude-daily-report/1` contract.
+- Work on a `codex/…` branch, keep your data under your own folder, do not overwrite `artifacts/claude/`,
+  `data/latest.json` or DOT archives, no force push.
+- Agent detection is in `collect_activity.py` (`AGENTS`). DOT commits are made from the owner's account, so they
+  count as "Ви" until DOT writes to a `gpt/…` branch or adds a trailer such as `Co-authored-by: DOT`.
+- Known limits: vacancy keyword scores are coarse (trust the CV review); "Anywhere in the World" on We Work
+  Remotely is often US time zones; Remotive and Himalayas currently keep 0 matches after the role/location filter.
