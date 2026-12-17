@@ -497,8 +497,8 @@ MEDIA = [
     ("All-In Podcast", YT + "UCESLZhusAkFfsNsApnjF_Cg", "business", "en"), ("The Diary Of A CEO", YT + "UCGq-a57w-aPwyi3pW7XLiHw", "interview", "en"),
     ("Lenny's Podcast", YT + "UC6t1O76G0jYXOAoYCm153dA", "business", "en"), ("a16z", YT + "UC9cn0TuPq4dnbTY-CBsm8XA", "business", "en"),
     ("Acquired", "https://feeds.transistor.fm/acquired", "business", "en"), ("Hard Fork", "https://feeds.simplecast.com/l2i9YnTd", "tech", "en"),
-    ("Економічна правда", YT + "UCzAWeGB9aEyBV3ys7vGO1bg", "ukraine", "uk"), ("Українська правда", YT + "UCyPBHJfhrDeltfrq3rlVxPw", "ukraine", "uk"),
-    ("Радіо Свобода", YT + "UCMTVb7lJwN7Vf1kOnH6ibpA", "ukraine", "uk"), ("Hromadske", YT + "UC6WQjbn5ckSjF3lAzyAYcWw", "ukraine", "uk"),
+    ("Українська правда", YT + "UChparf_xrUZ_CJGQY5g4aEg", "ukraine", "uk"), ("Радіо Свобода", YT + "UC-wWyFdk_txbZV8FKEk0V8A", "ukraine", "uk"),
+    ("hromadske.зміст", YT + "UCWSlfK2OPmsJ4NrVZQiMbow", "ukraine", "uk"),
 ]
 
 
