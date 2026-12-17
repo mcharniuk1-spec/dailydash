@@ -326,9 +326,29 @@ def score_job(title, text):
     return max(5, min(95, round(s * 1.05)))
 
 
+LEAD = re.compile(r"\b(staff|principal|lead|head|director|vp|vice president|chief|group product|manager of|cto|cpo)\b", re.I)
+SENIOR = re.compile(r"\b(senior|sr\.?|snr)\b", re.I)
+JUNIOR = re.compile(r"\b(junior|jr\.?|entry|associate|graduate)\b", re.I)
+YEARS = re.compile(r"(\d{1,2})\s*\+?\s*(?:(?:-|–|to)\s*(\d{1,2})\s*)?\+?\s*(?:years|yrs|jahre|ans|років|роки)", re.I)
+MID = (2, 5)  # the person's level: middle, 2 to 5 years of experience
+
+
+def years(text):
+    """The years of experience that a posting asks for: (min, max) or (None, None)."""
+    for m in YEARS.finditer(text[:6000]):
+        around = text[max(0, m.start() - 80): m.end() + 80].lower()
+        if re.search(r"experience|expérience|erfahrung|досвід|background|track record", around):
+            a = int(m.group(1)); b = int(m.group(2)) if m.group(2) else None
+            if 0 < a <= 20:
+                return a, b
+    return None, None
+
+
 def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None, cur=None, period=None):
     if not url or not url.startswith("https://") or not ROLE.search(title or ""):
         return None
+    if LEAD.search(re.sub(r"(?i)product manager|project manager|account manager", "", title or "")):
+        return None  # lead, staff, head and above: not middle
     if loc and not EU.search(loc):
         return None
     body = B.clean(text or "")
@@ -344,10 +364,16 @@ def job(title, company, url, loc, text, src, ts, sal_text=None, lo=None, hi=None
     blob = (title + " " + body).lower()
     sk = [k for k, _ in sorted(SKILLS.items(), key=lambda kv: -kv[1]) if k in blob][:7]
     remote = bool(re.search(r"\bremote\b|remote-first|fully remote|home office", (loc or "") + " " + body[:1500], re.I))
+    ymin, ymax = years(body)
+    lvl = "senior" if SENIOR.search(title) else "junior" if JUNIOR.search(title) else "middle"
+    if ymin is not None and ymin > MID[1]:
+        return None  # asks for more years than the person has
+    if lvl == "senior" and (ymin is None or ymin > MID[1]):
+        return None  # a senior title with no years that fit
     title = re.sub(r"\s*\|.*$", "", B.clean(title))  # "Role | Country | Remote" variants of one posting
     return {"t": title[:90], "co": B.clean(company)[:40], "u": url, "loc": B.clean(loc or "Remote")[:40], "src": src,
             "ts": int(ts or NOW.timestamp()), "rel": min(95, score_job(title, body[:4000]) + (6 if HOME.search(loc or "") else 0)), "smin": elo, "smax": ehi,
-            "d": body[:1400], "sk": sk, "rm": remote}
+            "d": body[:1400], "sk": sk, "rm": remote, "lvl": lvl, "yrs": [ymin, ymax]}
 
 
 SRC_COUNTS = {}
@@ -433,6 +459,113 @@ BOARDS = [
 ]
 
 
+def feed_items(raw, src, kind, days=7, maxlen=110, cap=6):
+    """Items of an RSS or Atom feed from the last `days` days, newest first."""
+    raw = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    root = B.ET.fromstring(raw)
+    out = []
+    for el in root.iter():
+        if B.local(el.tag) not in ("item", "entry"):
+            continue
+        title = link = date = None
+        for ch in el:
+            n = B.local(ch.tag)
+            if n == "title" and not title:
+                title = B.clean(ch.text)
+            elif n == "link" and not link:
+                link = (ch.get("href") if ch.get("href") and ch.get("rel", "alternate") == "alternate" else None) or (ch.text or "").strip() or None
+            elif n in ("pubdate", "published", "updated", "date") and not date:
+                date = B.when(ch.text)
+        if not title or not link or not link.startswith("https://") or len(title) > maxlen:
+            continue
+        if date and (NOW - date).total_seconds() > days * 86400:
+            continue
+        out.append({"t": title, "u": link, "s": src, "k": kind, "ts": int((date or NOW).timestamp())})
+    out.sort(key=lambda x: -x["ts"])
+    if not out:
+        raise ValueError("no items")
+    return out[:cap]
+
+
+YT = "https://www.youtube.com/feeds/videos.xml?channel_id="
+# (name, feed, topic, lang): explainers, interviews and podcasts on the world, business, tech and Ukraine
+MEDIA = [
+    ("Veritasium", YT + "UCHnyfMqiRRG1u-2MsSQLbXA", "science", "en"), ("Kurzgesagt", YT + "UCsXVk37bltHxD1rDPwtNM8Q", "science", "en"),
+    ("Johnny Harris", YT + "UCmGSJVG3mCRXVOP4yZrU1Dw", "world", "en"), ("Patrick Boyle", YT + "UCASM0cgfkJxQ1ICmRilfHLw", "economy", "en"),
+    ("Wendover", YT + "UC9RM-iSvTu1uPJb8X5yp3EQ", "economy", "en"), ("Lex Fridman", YT + "UCSHZKyawb77ixDdsGog4iWA", "interview", "en"),
+    ("Dwarkesh Podcast", YT + "UCXl4i9dYBrFOabk0xGmbkRA", "interview", "en"), ("Y Combinator", YT + "UCcefcZRL2oaA_uBNeo5UOWg", "business", "en"),
+    ("All-In Podcast", YT + "UCESLZhusAkFfsNsApnjF_Cg", "business", "en"), ("The Diary Of A CEO", YT + "UCGq-a57w-aPwyi3pW7XLiHw", "interview", "en"),
+    ("Lenny's Podcast", YT + "UC6t1O76G0jYXOAoYCm153dA", "business", "en"), ("a16z", YT + "UC9cn0TuPq4dnbTY-CBsm8XA", "business", "en"),
+    ("Acquired", "https://feeds.transistor.fm/acquired", "business", "en"), ("Hard Fork", "https://feeds.simplecast.com/l2i9YnTd", "tech", "en"),
+    ("Економічна правда", YT + "UCzAWeGB9aEyBV3ys7vGO1bg", "ukraine", "uk"), ("Українська правда", YT + "UCyPBHJfhrDeltfrq3rlVxPw", "ukraine", "uk"),
+    ("Радіо Свобода", YT + "UCMTVb7lJwN7Vf1kOnH6ibpA", "ukraine", "uk"), ("Hromadske", YT + "UC6WQjbn5ckSjF3lAzyAYcWw", "ukraine", "uk"),
+]
+
+
+def media():
+    out = []
+    for name, url, topic, lang in MEDIA:
+        items = B.attempt("media:" + name, lambda u=url, n=name: feed_items(B.get(u), n, topic, days=10, maxlen=110, cap=4), [])
+        for i in items:
+            i["lang"], i["v"] = lang, "youtube.com" in i["u"]
+        out += items
+    out.sort(key=lambda x: -x["ts"])
+    return out[:60]
+
+
+AIWORDS = re.compile(r"\b(ai|llm|gpt|claude|gemini|agent|agents|mcp|model|prompt|rag|copilot|cursor|codex|openai|anthropic|deepseek|qwen|llama|mistral|diffusion|whisper|automation|n8n|workflow)\b", re.I)
+IDEA_FEEDS = [  # (name, feed, category): where AI builders share tools, setups and techniques
+    ("Simon Willison", "https://simonwillison.net/atom/everything/", "prompt"), ("Hugging Face blog", "https://huggingface.co/blog/feed.xml", "model"),
+    ("OpenAI", "https://openai.com/news/rss.xml", "news"), ("Google AI", "https://blog.google/technology/ai/rss/", "news"),
+    ("Latent Space", "https://www.latent.space/feed", "setup"), ("Ben's Bites", "https://www.bensbites.com/feed", "tool"),
+    ("GitHub blog AI", "https://github.blog/ai-and-ml/feed/", "setup"), ("LangChain", "https://blog.langchain.com/rss/", "setup"),
+    ("n8n blog", "https://blog.n8n.io/rss/", "automation"), ("The Pragmatic Engineer", "https://newsletter.pragmaticengineer.com/feed", "setup"),
+    ("Lenny's Newsletter", "https://www.lennysnewsletter.com/feed", "product"),
+]
+
+
+def hf(kind):
+    d = json.loads(B.get(f"https://huggingface.co/api/{kind}?sort=trendingScore&direction=-1&limit=15"))
+    base = "https://huggingface.co/" + ("spaces/" if kind == "spaces" else "")
+    return [{"c": "model", "t": (x.get("id") or "")[:80], "u": base + x["id"], "s": "Hugging Face " + ("Spaces" if kind == "spaces" else "Models"),
+             "d": (x.get("pipeline_tag") or (x.get("cardData") or {}).get("title") or x.get("sdk") or "")[:90], "n": x.get("likes") or 0, "ts": int(NOW.timestamp())}
+            for x in d if x.get("id")]
+
+
+def hn_ai():
+    d = json.loads(B.get("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60"))
+    out = []
+    for h in d.get("hits", []):
+        t = h.get("title") or ""
+        if AIWORDS.search(t):
+            out.append({"c": "talk", "t": t[:110], "u": h.get("url") or f"https://news.ycombinator.com/item?id={h.get('objectID')}", "s": "Hacker News",
+                         "d": f"{h.get('points', 0)} балів · {h.get('num_comments', 0)} коментарів", "n": h.get("points") or 0, "ts": int(h.get("created_at_i") or NOW.timestamp())})
+    return out[:15]
+
+
+def idea_sources(t, med):
+    items = []
+    for r in (t.get("repos") or [])[:25]:
+        if r.get("ok") is not False:
+            items.append({"c": "repo", "t": r["t"], "u": r["u"], "s": "GitHub", "d": (r.get("d") or "")[:110], "n": r.get("st") or 0, "how": r.get("how", ""), "ts": int(NOW.timestamp())})
+    for p in (t.get("products") or [])[:15]:
+        items.append({"c": "tool", "t": p["t"][:80], "u": p["u"], "s": p.get("s", ""), "d": "", "n": 0, "ts": p.get("ts", int(NOW.timestamp()))})
+    items += B.attempt("ideas:hf-models", lambda: hf("models"), []) + B.attempt("ideas:hf-spaces", lambda: hf("spaces"), [])
+    items += B.attempt("ideas:hn", hn_ai, [])
+    for name, url, cat in IDEA_FEEDS:
+        for i in B.attempt("ideas:" + name, lambda u=url, n=name: feed_items(B.get(u), n, cat, days=7, maxlen=120, cap=5), []):
+            items.append({"c": cat, "t": i["t"], "u": i["u"], "s": name, "d": "", "n": 0, "ts": i["ts"]})
+    for m in med:
+        if AIWORDS.search(m["t"]):
+            items.append({"c": "talk", "t": m["t"], "u": m["u"], "s": m["s"], "d": "відео" if m.get("v") else "подкаст", "n": 0, "ts": m["ts"]})
+    seen, out = set(), []
+    for i in items:
+        if i["u"] in seen:
+            continue
+        seen.add(i["u"]); out.append(i)
+    return out
+
+
 def write(name, obj):
     text = json.dumps({"schema": f"claude-{name}/1", "asOf": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"), **obj}, ensure_ascii=False, separators=(",", ":"))
     if len(text.encode()) > 450_000:
@@ -450,7 +583,10 @@ def main():
     write("tech", {**t, "failed": [f for f in FAILED if f.startswith(("github", "rss"))][:30]})
     write("work", {"jobs": jobs(), "growing": t["funding"][:14], "boards": [{"n": n, "u": u, "d": d} for n, u, d in BOARDS], "proj": B.attempt("github", B.projects, []),
                    "failed": [f for f in FAILED if f.startswith(("jobs", "github"))][:30], "sources": SRC_COUNTS})
-    print(f"markets={len(mk)} repos={len(t['repos'])} products={len(t['products'])} funding={len(t['funding'])}")
+    med = media()
+    write("media", {"items": med, "failed": [f for f in FAILED if f.startswith("media")][:30]})
+    write("ideas-src", {"items": idea_sources(t, med), "failed": [f for f in FAILED if f.startswith("ideas")][:30]})
+    print(f"markets={len(mk)} repos={len(t['repos'])} products={len(t['products'])} funding={len(t['funding'])} media={len(med)}")
     print("failed:", *FAILED, sep="\n  ")
 
 
