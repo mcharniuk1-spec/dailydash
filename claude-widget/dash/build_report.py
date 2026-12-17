@@ -169,6 +169,8 @@ def main():
     tech = load(os.path.join(SRC, "tech.json"), "tech") or {}
     dot = load(os.path.join(SRC, "latest.json"), "DOT latest") or {}
     trig = load(TRIG, "scheduled tasks") if TRIG else None
+    media = load(os.path.join(SRC, "media.json"), "media") or {}
+    isrc = load(os.path.join(SRC, "ideas-src.json"), "idea sources") or {}
     rep = {
         "schema": "claude-daily-report/1", "asOf": NOW.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "news": {"asOf": feed.get("asOf"), "items": feed.get("news", []), "trends": feed.get("trends", []), "sources": feed.get("sources", {})},
@@ -177,6 +179,9 @@ def main():
         "tech": {"asOf": tech.get("asOf"), "repos": tech.get("repos", []), "products": tech.get("products", []), "funding": tech.get("funding", [])},
         "work": work(), "bg": bulgarian(), "act": activity(),
         "scheduled": trig, "ideas": (load(IDEAS, "ideas") if IDEAS else None) or {"items": []}, "missing": MISSING,
+        # videos and podcasts to watch, and the trending material that post ideas are made from
+        "media": {"asOf": media.get("asOf"), "items": media.get("items", [])},
+        "ideaSrc": {"asOf": isrc.get("asOf"), "items": isrc.get("items", [])},
     }
     with open(OUT, "w") as f:
         json.dump(rep, f, ensure_ascii=False, separators=(",", ":"))

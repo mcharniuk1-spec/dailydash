@@ -72,3 +72,11 @@ personal data: they stay in the private Claude artifact.
   count as "Ви" until DOT writes to a `gpt/…` branch or adds a trailer such as `Co-authored-by: DOT`.
 - Known limits: vacancy keyword scores are coarse (trust the CV review); "Anywhere in the World" on We Work
   Remotely is often US time zones; Remotive and Himalayas currently keep 0 matches after the role/location filter.
+
+
+## 17.12.2026 — окремі ідеї, відео, висновок по ринках
+- Нова сторінка **Ідеї** (`#ideas`): ідеї для постів за категоріями (Репо, Моделі, Сетапи, Промптинг, Тули, Автоматизація, Тренди, Як продати) і тренди дня з `ideas-src.json` як матеріал.
+- **Новини**: категорія «Відео й подкасти» з `media.json` (YouTube-канали й подкасти, також українські). Ідеї більше не в новинах.
+- **Ринки**: картка «Висновок дня» з `ideas.json → verdict` (`{v, up[], down[], news[{t,u}]}`), яку пише ранкова задача.
+- `build_report.py` додає в report `media` і `ideaSrc`; `fetch_sources.py` завантажує `media.json` та `ideas-src.json`.
+- Приватні файли (`report.json`, `summaries.json`, `ideas.json`, `profile.json`) як і раніше не комітяться.

@@ -29,7 +29,7 @@ def save(rel, data):
 
 def main():
     base = "artifacts/claude/"
-    for name in ("widget-feed.json", "markets.json", "tech.json", "work.json", "bg/index.json", "bg/grammar.json"):
+    for name in ("widget-feed.json", "markets.json", "tech.json", "work.json", "media.json", "ideas-src.json", "bg/index.json", "bg/grammar.json"):
         try:
             save(name, raw(base + name, "claude-widget-data"))
         except Exception as e:  # noqa: BLE001
