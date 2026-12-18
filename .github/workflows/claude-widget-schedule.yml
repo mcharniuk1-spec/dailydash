@@ -1,0 +1,23 @@
+name: Claude widget schedule
+
+# GitHub runs scheduled workflows only from the default branch. This file is the only Claude
+# file on main: every hour it starts "Claude widget feed" on the branch claude/widget-feed,
+# which builds the feeds and commits them to the data branch claude-widget-data.
+# main itself and DOT's data/ files are never touched.
+on:
+  schedule:
+    - cron: "11 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start the feed build on claude/widget-feed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run claude-widget-feed.yml --repo "${{ github.repository }}" --ref claude/widget-feed
